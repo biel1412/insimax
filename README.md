@@ -10,24 +10,26 @@ Aplicação web em **C# / ASP.NET Core 8 (Razor Pages)** para registrar chamados
 | **Chamados** | Registro rápido (botão *Salvar e registrar outro* / `Ctrl+Enter`), máscara de CPF/CNPJ e COOP_PA, aviso de chamado duplicado, filtros, busca e paginação. |
 | **Desvios** | Registro das inspeções com hierarquia (inspetor → liderança → coordenação) preenchida automaticamente pelo cadastro de Equipes. |
 | **Equipes** | Estrutura dos times (aba *Times* da planilha), com desligamento/reativação. |
-| **Importar planilhas** | Lê as planilhas atuais (*Chamados* e *Inspeções*), aba por aba, ignorando registros repetidos. |
+| **Importar colaboradores** | Lista de colaboradores avaliados (planilha, CSV ou texto colado), com modelo para download. Chamados e desvios são registrados direto no sistema. |
 | **Exportar Excel** | Arquivo com aba **Resumo** (indicadores e tabelas), aba com a base completa (filtro automático e cabeçalho congelado) e **uma aba por mês**, no mesmo formato da planilha original. |
 | **Usuários** | Perfis *Admin*, *Operador* (registra/edita) e *Leitura* (consulta e exporta). |
 
-## Publicar no Render
+## Publicar no Render + Neon
 
-1. Suba esta pasta para um repositório no GitHub.
-2. No Render: **New → Blueprint** e escolha o repositório. O `render.yaml` cria o banco PostgreSQL (`insimax-db`) e o serviço web (`insimax`) já ligados.
-3. Quando o Render pedir, informe `ADMIN_PASSWORD` (senha do primeiro acesso, usuário `admin`).
-4. Ao final do deploy, abra a URL, entre como `admin` e vá em **Importar planilhas** para carregar o histórico.
+O banco é um PostgreSQL gratuito e permanente no **Neon** (neon.com); o site roda no **Render**.
 
-> O plano *free* do PostgreSQL do Render expira em 30 dias e o serviço web free "dorme" após 15 min sem acesso. Para uso diário da operação, use `basic-256mb` no banco e o plano *Starter* no serviço.
+1. No Neon, crie um projeto na região **AWS US East 1 (N. Virginia)** e copie a connection string em **Connect** (com *Connection pooling* desligado).
+2. No Render: **New → Blueprint** e escolha este repositório (ou crie um Web Service com runtime Docker).
+3. Preencha `DATABASE_URL` com a connection string do Neon e `ADMIN_PASSWORD` com a senha do primeiro acesso (usuário `admin`).
+4. Ao final do deploy, entre como `admin` e envie a lista de colaboradores em **Importar colaboradores**.
+
+> O plano Free do Neon tem 1 GB por projeto e não expira. O serviço web free do Render "dorme" após 15 min sem acesso; o primeiro acesso depois disso leva ~30–50 s.
 
 ### Variáveis de ambiente
 
 | Variável | Uso |
 |---|---|
-| `DATABASE_URL` | URL do PostgreSQL (preenchida pelo Blueprint). Sem ela, o app grava num arquivo local `App_Data/insimax.json`. |
+| `DATABASE_URL` | Connection string do PostgreSQL (Neon). Sem ela, o app grava num arquivo local `App_Data/insimax.json`. |
 | `ADMIN_USER` / `ADMIN_PASSWORD` | Usuário administrador criado no primeiro start (só se ainda não houver usuários). |
 | `TZ` | Fuso horário (padrão `America/Sao_Paulo`). |
 
