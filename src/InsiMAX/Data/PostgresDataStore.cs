@@ -245,6 +245,17 @@ public class PostgresDataStore : IDataStore
         (await Query("SELECT protocolo, data FROM chamados",
             r => ChavesDuplicidade.Chamado(new Chamado { Protocolo = S(r, "protocolo"), Data = D(r, "data") }))).ToHashSet();
 
+    private async Task<int> ExcluirPeriodo(string tabela, string col, DateTime? de, DateTime? ate)
+    {
+        await using var cn = await Open();
+        await using var cmd = cn.CreateCommand();
+        cmd.CommandText = $"DELETE FROM {tabela}" + Range(col, de, ate, cmd);
+        return await cmd.ExecuteNonQueryAsync();
+    }
+
+    public Task<int> ExcluirChamadosPeriodoAsync(DateTime? de, DateTime? ate) => ExcluirPeriodo("chamados", "data", de, ate);
+    public Task<int> ExcluirDesviosPeriodoAsync(DateTime? de, DateTime? ate) => ExcluirPeriodo("desvios", "data_inspecao", de, ate);
+
     // ---------------------------------------------------------------- desvios
     private const string ColsDesvio =
         "data_inspecao, operador, cpf_cnpj, coop, tipo, data_execucao, origem, tipo_autorizacao, colaborador, tipo_erro, descricao, desconsiderado, ajustes, inspetor_time, coordenacao, lideranca, chamado_protocolo, chave_importacao, criado_em, criado_por";

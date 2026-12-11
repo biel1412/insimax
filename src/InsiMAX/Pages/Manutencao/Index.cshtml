@@ -1,0 +1,103 @@
+@page
+@model InsiMAX.Pages.Manutencao.IndexModel
+@{
+    ViewData["Title"] = "Apagar dados antigos";
+    ViewData["Kicker"] = "Administração";
+    var (de, ate) = Model.Intervalo();
+    string Q(string? v) => Uri.EscapeDataString(v ?? "");
+    var backupCh = $"/Chamados?handler=Exportar&De={(de ?? new DateTime(2000,1,1)):yyyy-MM-dd}&Ate={(ate ?? DateTime.Today.AddYears(5)):yyyy-MM-dd}";
+    var backupDv = $"/Desvios?handler=Exportar&De={(de ?? new DateTime(2000,1,1)):yyyy-MM-dd}&Ate={(ate ?? DateTime.Today.AddYears(5)):yyyy-MM-dd}";
+    var total = Model.QtdChamados + Model.QtdDesvios;
+}
+<div class="form-grid">
+    <div class="card pad-lg form">
+        <form method="get" class="form">
+            <input type="hidden" name="previa" value="true" />
+            <div class="form-sec">
+                <h3>@Ic.I("layers") 1. O que apagar</h3>
+                <div class="seg three" role="radiogroup">
+                    @foreach (var (v, t) in new[] { ("chamados", "Chamados"), ("desvios", "Desvios"), ("ambos", "Chamados e desvios") })
+                    {
+                        <label class="seg-i"><input type="radio" name="Tipo" value="@v" checked="@(Model.Tipo == v)" /><span>@t</span></label>
+                    }
+                </div>
+            </div>
+            <div class="form-sec">
+                <h3>@Ic.I("calendar") 2. Quais registros</h3>
+                <div class="seg three" role="radiogroup" id="modos">
+                    @foreach (var (v, t) in new[] { ("antes", "Anteriores a uma data"), ("periodo", "Um período"), ("tudo", "Tudo") })
+                    {
+                        <label class="seg-i"><input type="radio" name="Modo" value="@v" checked="@(Model.Modo == v)" /><span>@t</span></label>
+                    }
+                </div>
+                <div class="row" data-modo="antes">
+                    <label class="fld"><span>Apagar tudo antes de</span><input type="date" name="Antes" value="@Model.Antes?.ToString("yyyy-MM-dd")" /></label>
+                </div>
+                <div class="row" data-modo="periodo">
+                    <label class="fld"><span>De</span><input type="date" name="De" value="@Model.De?.ToString("yyyy-MM-dd")" /></label>
+                    <label class="fld"><span>Até</span><input type="date" name="Ate" value="@Model.Ate?.ToString("yyyy-MM-dd")" /></label>
+                </div>
+                <p class="hint" data-modo="tudo">Apaga todos os chamados e/ou desvios. Usuários e colaboradores não são afetados.</p>
+            </div>
+            <div class="form-foot">
+                <button class="btn primary" type="submit">@Ic.I("search", 16) Ver quantos registros serão apagados</button>
+            </div>
+        </form>
+
+        @if (Model.Previa)
+        {
+            <div class="danger-box">
+                <h3>@Ic.I("alert") 3. Confirmar</h3>
+                @if (total == 0)
+                {
+                    <p>Nenhum registro encontrado @Model.Descricao. Nada será apagado.</p>
+                }
+                else
+                {
+                    <p>Serão apagados <b>@Formatos.Numero(Model.QtdChamados) chamados</b> e <b>@Formatos.Numero(Model.QtdDesvios) desvios</b> (@Model.Descricao). <b>Essa ação não pode ser desfeita.</b></p>
+                    <p class="muted">Recomendado: baixe uma cópia antes de apagar.</p>
+                    <div class="split">
+                        @if (Model.QtdChamados > 0) { <a class="btn" href="@backupCh">@Ic.I("download", 16) Cópia dos chamados (.xlsx)</a> }
+                        @if (Model.QtdDesvios > 0) { <a class="btn" href="@backupDv">@Ic.I("download", 16) Cópia dos desvios (.xlsx)</a> }
+                    </div>
+                    <form method="post" class="danger-confirm" onsubmit="return confirm('Apagar @total registros definitivamente?')">
+                        <input type="hidden" name="Tipo" value="@Model.Tipo" />
+                        <input type="hidden" name="Modo" value="@Model.Modo" />
+                        <input type="hidden" name="Antes" value="@Model.Antes?.ToString("yyyy-MM-dd")" />
+                        <input type="hidden" name="De" value="@Model.De?.ToString("yyyy-MM-dd")" />
+                        <input type="hidden" name="Ate" value="@Model.Ate?.ToString("yyyy-MM-dd")" />
+                        <label class="fld"><span>Digite <span class="mono">APAGAR</span> para confirmar</span><input name="Confirmacao" autocomplete="off" required pattern="APAGAR" placeholder="APAGAR" /></label>
+                        <button class="btn danger" type="submit">@Ic.I("trash", 16) Apagar @Formatos.Numero(total) registros</button>
+                    </form>
+                }
+            </div>
+        }
+    </div>
+
+    <aside class="card pad side">
+        <h3>@Ic.I("dash") Dados guardados</h3>
+        <ul class="mini-stats">
+            <li><span>Chamados</span><b>@Formatos.Numero(Model.TotalChamados)</b><small>@(Model.PrimeiroChamado is null ? "—" : $"desde {Model.PrimeiroChamado:dd/MM/yyyy}")</small></li>
+            <li><span>Desvios</span><b>@Formatos.Numero(Model.TotalDesvios)</b><small>@(Model.PrimeiroDesvio is null ? "—" : $"desde {Model.PrimeiroDesvio:dd/MM/yyyy}")</small></li>
+        </ul>
+        <div class="tip">
+            <b>Para que serve</b>
+            <p>Liberar espaço no banco (1 GB no plano gratuito) e tirar do sistema registros que não são mais usados. Usuários, colaboradores e equipes não são apagados aqui.</p>
+        </div>
+        <div class="tip">
+            <b>Segurança</b>
+            <p>Só administradores acessam esta tela. Você vê a quantidade antes, pode baixar uma cópia em Excel e precisa digitar APAGAR para confirmar.</p>
+        </div>
+    </aside>
+</div>
+@section Scripts {
+<script>
+(function () {
+    const upd = () => {
+        const m = (document.querySelector('input[name=Modo]:checked') || {}).value;
+        document.querySelectorAll('[data-modo]').forEach(el => el.hidden = el.dataset.modo !== m);
+    };
+    document.querySelectorAll('input[name=Modo]').forEach(r => r.addEventListener('change', upd)); upd();
+})();
+</script>
+}

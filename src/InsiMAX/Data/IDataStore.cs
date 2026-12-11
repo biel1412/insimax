@@ -13,6 +13,7 @@ public interface IDataStore
     Task ExcluirChamadoAsync(int id);
     Task<int> InserirChamadosAsync(IReadOnlyList<Chamado> itens);
     Task<HashSet<string>> ChavesChamadosAsync();
+    Task<int> ExcluirChamadosPeriodoAsync(DateTime? de, DateTime? ate);
 
     // Desvios
     Task<List<Desvio>> ListarDesviosAsync(DateTime? de = null, DateTime? ate = null);
@@ -21,6 +22,7 @@ public interface IDataStore
     Task ExcluirDesvioAsync(int id);
     Task<int> InserirDesviosAsync(IReadOnlyList<Desvio> itens);
     Task<HashSet<string>> ChavesDesviosAsync();
+    Task<int> ExcluirDesviosPeriodoAsync(DateTime? de, DateTime? ate);
 
     // Times
     Task<List<MembroTime>> ListarTimeAsync();

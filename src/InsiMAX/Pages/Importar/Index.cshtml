@@ -11,6 +11,28 @@
 }
 <div class="form-grid">
     <form method="post" enctype="multipart/form-data" class="card pad-lg form" id="impForm">
+        <div class="steps">
+            <div class="step">
+                <span class="n">1</span>
+                <b>Baixe o modelo</b>
+                <p>Planilha pronta com as colunas certas. Se já houver colaboradores, baixe a lista atual para editar.</p>
+                <a class="btn" asp-page-handler="Modelo">@Ic.I("download", 16) Modelo em branco</a>
+                @if (Model.TotalCadastrados > 0)
+                {
+                    <a class="btn ghost" asp-page-handler="ListaAtual">@Ic.I("users", 16) Lista atual (@Formatos.Numero(Model.TotalCadastrados))</a>
+                }
+            </div>
+            <div class="step">
+                <span class="n">2</span>
+                <b>Preencha e salve</b>
+                <p>Um colaborador por linha na coluna <span class="mono">Colaborador</span> (ex.: <span class="mono">gabriel.militz</span>). Inspetor, Liderança e Coordenação são opcionais. Salve como .xlsx.</p>
+            </div>
+            <div class="step">
+                <span class="n">3</span>
+                <b>Envie aqui</b>
+                <p>Arraste o arquivo para a área abaixo ou clique em <b>Escolher planilha</b> e depois em <b>Importar</b>.</p>
+            </div>
+        </div>
         <div class="drop" id="drop">
             @Ic.I("users", 34)
             <b>Arraste a lista de colaboradores aqui</b>

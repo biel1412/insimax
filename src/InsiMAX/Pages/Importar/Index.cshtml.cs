@@ -7,12 +7,17 @@ namespace InsiMAX.Pages.Importar;
 public class IndexModel : PaginaBase
 {
     private readonly ColaboradoresImport _imp;
-    public IndexModel(ColaboradoresImport imp) => _imp = imp;
+    private readonly InsiMAX.Data.IDataStore _db;
+    public IndexModel(ColaboradoresImport imp, InsiMAX.Data.IDataStore db) { _imp = imp; _db = db; }
+    public int TotalCadastrados { get; set; }
 
     public ColaboradoresImport.Resultado? Res { get; set; }
     [BindProperty] public string? Lista { get; set; }
 
-    public void OnGet() { }
+    public async Task OnGetAsync() => TotalCadastrados = (await _db.ListarTimeAsync()).Count;
+
+    public async Task<IActionResult> OnGetListaAtualAsync() =>
+        File(ColaboradoresImport.Modelo(await _db.ListarTimeAsync()), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"InsiMAX_Colaboradores_{DateTime.Today:yyyyMMdd}.xlsx");
 
     public IActionResult OnGetModelo() =>
         File(ColaboradoresImport.Modelo(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "InsiMAX_Modelo_Colaboradores.xlsx");
@@ -42,6 +47,7 @@ public class IndexModel : PaginaBase
         if (linhas.Count == 0) { Avisar("Escolha a planilha ou cole a lista de colaboradores.", true); return RedirectToPage(); }
 
         Res = await _imp.SalvarAsync(linhas);
+        TotalCadastrados = (await _db.ListarTimeAsync()).Count;
         Lista = null;
         return Page();
     }

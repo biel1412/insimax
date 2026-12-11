@@ -95,6 +95,11 @@ public class JsonDataStore : IDataStore
         lock (_lock) return Task.FromResult(_db.Chamados.Select(ChavesDuplicidade.Chamado).ToHashSet());
     }
 
+    public Task<int> ExcluirChamadosPeriodoAsync(DateTime? de, DateTime? ate)
+    {
+        lock (_lock) { var n = _db.Chamados.RemoveAll(c => InRange(c.Data, de, ate)); Persist(); return Task.FromResult(n); }
+    }
+
     // ---------- Desvios
     public Task<List<Desvio>> ListarDesviosAsync(DateTime? de = null, DateTime? ate = null)
     {
@@ -141,6 +146,11 @@ public class JsonDataStore : IDataStore
     public Task<HashSet<string>> ChavesDesviosAsync()
     {
         lock (_lock) return Task.FromResult(_db.Desvios.Select(d => string.IsNullOrEmpty(d.ChaveImportacao) ? ChavesDuplicidade.Desvio(d) : d.ChaveImportacao).ToHashSet());
+    }
+
+    public Task<int> ExcluirDesviosPeriodoAsync(DateTime? de, DateTime? ate)
+    {
+        lock (_lock) { var n = _db.Desvios.RemoveAll(d => InRange(d.DataInspecao, de, ate)); Persist(); return Task.FromResult(n); }
     }
 
     // ---------- Time

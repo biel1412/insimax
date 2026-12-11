@@ -121,16 +121,20 @@ public class ColaboradoresImport
         return res;
     }
 
-    public static byte[] Modelo()
+    public static byte[] Modelo(IReadOnlyList<MembroTime>? atuais = null)
     {
         var x = new XlsxWriter();
         var a = x.NovaAba("Colaboradores");
         a.Largura(1, 26).Largura(2, 22).Largura(3, 22).Largura(4, 22).Largura(5, 30);
-        a.Tabela(1, 1, new[] { "Colaborador", "Inspetor", "Liderança", "Coordenação", "Observações" }, new[]
-        {
-            new object?[] { "gabriel.militz", "", "", "", "" },
-            new object?[] { "nome.sobrenome", "inspetor.time", "lider.time", "coordenador.time", "" },
-        });
+        IEnumerable<object?[]> dados = atuais is { Count: > 0 }
+            ? atuais.OrderBy(m => m.Coordenacao).ThenBy(m => m.Lideranca).ThenBy(m => m.Colaborador)
+                .Select(m => new object?[] { m.Colaborador, m.Inspetor, m.Lideranca, m.Coordenacao, m.Ativo ? m.Observacoes : (string.IsNullOrWhiteSpace(m.Observacoes) ? "Desligado" : m.Observacoes) })
+            : new[]
+            {
+                new object?[] { "gabriel.militz", "", "", "", "" },
+                new object?[] { "nome.sobrenome", "inspetor.time", "lider.time", "coordenador.time", "" },
+            };
+        a.Tabela(1, 1, new[] { "Colaborador", "Inspetor", "Liderança", "Coordenação", "Observações" }, dados, filtro: true);
         a.CongelarLinhas = 1;
         var i = x.NovaAba("Como preencher");
         i.Grade = false; i.Largura(1, 3).Largura(2, 100);

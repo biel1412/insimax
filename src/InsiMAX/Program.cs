@@ -66,6 +66,7 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AllowAnonymousToPage("/Error");
     o.Conventions.AuthorizeFolder("/Usuarios", "Admin");
     o.Conventions.AuthorizeFolder("/Importar", "Admin");
+    o.Conventions.AuthorizeFolder("/Manutencao", "Admin");
 }).AddMvcOptions(o => o.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 60 * 1024 * 1024);
 
