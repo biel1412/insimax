@@ -346,6 +346,7 @@ form.inline select { height: 30px; font-size: 12.5px; width: auto; }
 .imp-kpis div { background: var(--surface-2); border: 1px solid var(--line-2); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; }
 .imp-kpis span { font-size: 12px; font-weight: 700; color: var(--ink-2); }
 .imp-kpis b { font-size: 26px; font-weight: 800; letter-spacing: -.02em; color: var(--ok); }
+.imp-kpis b.warn { color: var(--warn); }
 .imp-kpis small { font-size: 11.5px; color: var(--ink-3); }
 .abas { columns: 2; font-size: 12.5px; color: var(--ink-2); }
 details summary { cursor: pointer; font-weight: 700; font-size: 13px; color: var(--ink-2); }

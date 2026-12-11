@@ -71,6 +71,10 @@ public class EditarModel : PaginaBase
 
         if (!ModelState.IsValid) { await Carregar(); return Page(); }
 
+        // Colaborador novo digitado no desvio entra automaticamente em Equipes
+        if (membro is null)
+            await _db.SalvarMembroAsync(new MembroTime { Colaborador = d.Colaborador, Inspetor = d.InspetorTime, Lideranca = d.Lideranca, Coordenacao = d.Coordenacao });
+
         if (d.Id == 0) { d.CriadoEm = DateTime.UtcNow; d.CriadoPor = UsuarioAtual; }
         else
         {

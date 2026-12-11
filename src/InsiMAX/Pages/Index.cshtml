@@ -48,8 +48,8 @@
     <div class="card empty pad-lg">
         @Ic.I("dash", 40)
         <h3>Sem dados no período</h3>
-        <p class="muted">Registre chamados ou importe as planilhas históricas para ver o dashboard.</p>
-        @if (User.IsInRole(Perfis.Admin)) { <a class="btn primary" href="/Importar">@Ic.I("upload") Importar planilhas</a> }
+        <p class="muted">Registre o primeiro chamado para o dashboard começar a mostrar a operação.</p>
+        @if (Model.PodeEditar) { <a class="btn primary" href="/Chamados/Editar">@Ic.I("plus") Registrar chamado</a> }
     </div>
 }
 

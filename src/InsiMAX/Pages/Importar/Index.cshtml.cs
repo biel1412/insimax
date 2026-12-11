@@ -3,37 +3,46 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace InsiMAX.Pages.Importar;
 
-[RequestSizeLimit(60 * 1024 * 1024)]
+[RequestSizeLimit(20 * 1024 * 1024)]
 public class IndexModel : PaginaBase
 {
-    private readonly ImportService _imp;
-    public IndexModel(ImportService imp) => _imp = imp;
+    private readonly ColaboradoresImport _imp;
+    public IndexModel(ColaboradoresImport imp) => _imp = imp;
 
-    public List<(string Arquivo, ImportService.Resultado R)> Resultados { get; set; } = new();
+    public ColaboradoresImport.Resultado? Res { get; set; }
+    [BindProperty] public string? Lista { get; set; }
 
     public void OnGet() { }
 
-    public async Task<IActionResult> OnPostAsync(List<IFormFile> arquivos)
+    public IActionResult OnGetModelo() =>
+        File(ColaboradoresImport.Modelo(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "InsiMAX_Modelo_Colaboradores.xlsx");
+
+    public async Task<IActionResult> OnPostAsync(IFormFile? arquivo)
     {
-        if (arquivos is null || arquivos.Count == 0)
+        var linhas = new List<ColaboradoresImport.Linha>();
+        if (arquivo is { Length: > 0 })
         {
-            Avisar("Selecione ao menos um arquivo .xlsx.", true);
-            return RedirectToPage();
-        }
-        foreach (var a in arquivos)
-        {
-            if (!a.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
-            {
-                var r = new ImportService.Resultado();
-                r.Avisos.Add("Apenas arquivos .xlsx são aceitos.");
-                Resultados.Add((a.FileName, r));
-                continue;
-            }
+            var nome = arquivo.FileName.ToLowerInvariant();
             using var ms = new MemoryStream();
-            await a.CopyToAsync(ms);
+            await arquivo.CopyToAsync(ms);
             ms.Position = 0;
-            Resultados.Add((a.FileName, await _imp.ImportarAsync(ms, UsuarioAtual)));
+            try
+            {
+                if (nome.EndsWith(".xlsx")) linhas.AddRange(ColaboradoresImport.LerPlanilha(ms));
+                else if (nome.EndsWith(".csv") || nome.EndsWith(".txt")) linhas.AddRange(ColaboradoresImport.LerTexto(new StreamReader(ms).ReadToEnd()));
+                else { Avisar("Envie um arquivo .xlsx, .csv ou .txt.", true); return RedirectToPage(); }
+            }
+            catch (Exception ex)
+            {
+                Avisar("Não foi possível ler a planilha: " + ex.Message, true);
+                return RedirectToPage();
+            }
         }
+        if (!string.IsNullOrWhiteSpace(Lista)) linhas.AddRange(ColaboradoresImport.LerTexto(Lista));
+        if (linhas.Count == 0) { Avisar("Escolha a planilha ou cole a lista de colaboradores.", true); return RedirectToPage(); }
+
+        Res = await _imp.SalvarAsync(linhas);
+        Lista = null;
         return Page();
     }
 }

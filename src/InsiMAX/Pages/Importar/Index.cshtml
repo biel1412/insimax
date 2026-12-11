@@ -1,84 +1,89 @@
 @page
 @model InsiMAX.Pages.Importar.IndexModel
 @{
-    ViewData["Title"] = "Importar planilhas";
+    ViewData["Title"] = "Importar colaboradores";
     ViewData["Kicker"] = "Administração";
+    var r = Model.Res;
+}
+@section Acoes {
+    <a class="btn ghost" asp-page-handler="Modelo">@Ic.I("download") Baixar modelo</a>
+    <a class="btn ghost" href="/Equipes">@Ic.I("users") Ver equipes</a>
 }
 <div class="form-grid">
-    <form method="post" enctype="multipart/form-data" class="card pad-lg" id="impForm">
+    <form method="post" enctype="multipart/form-data" class="card pad-lg form" id="impForm">
         <div class="drop" id="drop">
-            @Ic.I("upload", 34)
-            <b>Arraste as planilhas aqui</b>
+            @Ic.I("users", 34)
+            <b>Arraste a lista de colaboradores aqui</b>
             <span class="muted">ou</span>
-            <label class="btn" for="fileIn">@Ic.I("file", 16) Escolher arquivos</label>
-            <input type="file" name="arquivos" accept=".xlsx" multiple id="fileIn" class="sr-only" />
-            <span class="muted">Planilhas <span class="mono">Chamados</span> e <span class="mono">Inspeções</span> (.xlsx). Pode enviar as duas juntas.</span>
+            <label class="btn" for="fileIn">@Ic.I("file", 16) Escolher planilha</label>
+            <input type="file" name="arquivo" accept=".xlsx,.csv,.txt" id="fileIn" class="sr-only" />
+            <span class="muted">Uma coluna com os usuários, ex.: <span class="mono">gabriel.militz</span> · .xlsx, .csv ou .txt</span>
             <ul class="drop-files" id="dropFiles"></ul>
         </div>
-        <div class="alert erro" id="impErro" hidden>@Ic.I("alert") Escolha ao menos um arquivo .xlsx antes de importar.</div>
-        <div class="form-foot" style="margin-top:16px">
-            <button class="btn primary" type="submit" id="impBtn">@Ic.I("upload") Importar</button>
-            <span class="muted" id="impMsg">Registros repetidos são ignorados automaticamente — pode reimportar sem medo.</span>
+
+        <label class="fld">
+            <span>Ou cole a lista (um por linha)</span>
+            <textarea name="Lista" rows="5" class="mono" placeholder="gabriel.militz&#10;maria.silva&#10;joao.souza"></textarea>
+        </label>
+
+        <div class="alert erro" id="impErro" hidden>@Ic.I("alert") Escolha a planilha ou cole a lista antes de importar.</div>
+        <div class="form-foot">
+            <button class="btn primary" type="submit" id="impBtn">@Ic.I("upload") Importar colaboradores</button>
+            <span class="muted" id="impMsg">Quem já está cadastrado é atualizado — ninguém é duplicado.</span>
         </div>
 
-        @foreach (var (arq, r) in Model.Resultados)
+        @if (r is not null)
         {
             <div class="imp-res">
-                <h4>@Ic.I("file") @arq</h4>
+                <h4>@Ic.I("check") Importação concluída</h4>
                 @foreach (var a in r.Avisos) { <div class="alert erro">@Ic.I("alert") @a</div> }
-                @if (!r.Vazio)
+                <div class="imp-kpis">
+                    <div><span>Novos colaboradores</span><b>@Formatos.Numero(r.Novos)</b><small>cadastrados agora</small></div>
+                    <div><span>Atualizados</span><b>@Formatos.Numero(r.Atualizados)</b><small>@Formatos.Numero(r.SemMudanca) já estavam iguais</small></div>
+                    <div><span>Ignorados</span><b class="@(r.Invalidos.Count > 0 ? "warn" : "")">@Formatos.Numero(r.Invalidos.Count)</b><small>fora do formato nome.sobrenome</small></div>
+                </div>
+                @if (r.NovosNomes.Count > 0)
                 {
-                    <div class="imp-kpis">
-                        <div><span>Chamados novos</span><b>@Formatos.Numero(r.ChamadosNovos)</b><small>@Formatos.Numero(r.ChamadosDuplicados) já existiam</small></div>
-                        <div><span>Desvios novos</span><b>@Formatos.Numero(r.DesviosNovos)</b><small>@Formatos.Numero(r.DesviosDuplicados) já existiam</small></div>
-                        <div><span>Membros de time</span><b>@Formatos.Numero(r.MembrosTime)</b><small>atualizados</small></div>
-                    </div>
-                    <details><summary>Abas lidas (@r.Abas.Count)</summary><ul class="abas">@foreach (var a in r.Abas) { <li>@a</li> }</ul></details>
+                    <details open><summary>Novos (@r.Novos)</summary><ul class="abas mono">@foreach (var n in r.NovosNomes) { <li>@n</li> }</ul></details>
+                }
+                @if (r.Invalidos.Count > 0)
+                {
+                    <details><summary>Ignorados (@r.Invalidos.Count)</summary><ul class="abas mono">@foreach (var n in r.Invalidos) { <li>@n</li> }</ul></details>
                 }
             </div>
         }
     </form>
 
     <aside class="card pad side">
-        <h3>@Ic.I("layers") Como é lido</h3>
+        <h3>@Ic.I("layers") Como funciona</h3>
         <div class="tip">
-            <b>Chamados</b>
-            <p>Uma aba por mês com <span class="mono">DATA · ID DO CHAMADO · CPF/CNPJ · COOP_PA · TIPO DE FLUXO · OPERADOR · ANOTAÇÕES</span>. A data em branco herda a da linha anterior. "Categoria &gt; Pessoa" na anotação vira categoria e encaminhamento.</p>
+            <b>Só a lista de pessoas</b>
+            <p>Chamados e desvios são registrados direto no InsiMAX. A única planilha a enviar é a lista de colaboradores avaliados nos desvios.</p>
         </div>
         <div class="tip">
-            <b>Inspeções</b>
-            <p>Abas mensais com <span class="mono">TIPO DE ERRO</span> viram desvios. A aba <span class="mono">Times</span> alimenta Equipes (colaborador → inspetor → liderança → coordenação).</p>
+            <b>Formato</b>
+            <p>Basta uma coluna com os usuários. Se quiser, inclua <span class="mono">Inspetor</span>, <span class="mono">Liderança</span> e <span class="mono">Coordenação</span> — eles são preenchidos sozinhos ao registrar um desvio.</p>
         </div>
         <div class="tip">
-            <b>Duplicados</b>
-            <p>Chamado: mesmo ID na mesma data. Desvio: mesma data, documento, colaborador e descrição.</p>
+            <b>Atualizar a lista</b>
+            <p>Reenvie quando entrar gente nova. Campos em branco não apagam o que já está salvo. Para quem saiu, escreva <span class="mono">Desligado</span> em Observações ou use “desligar” em Equipes.</p>
         </div>
     </aside>
 </div>
 @section Scripts {
 <script>
 (function () {
-    const form = document.getElementById('impForm'), fi = document.getElementById('fileIn'),
-          drop = document.getElementById('drop'), list = document.getElementById('dropFiles'),
-          erro = document.getElementById('impErro'), btn = document.getElementById('impBtn'), msg = document.getElementById('impMsg');
-    const kb = n => (n / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + ' KB';
-    function mostrar() {
-        list.innerHTML = '';
-        [...fi.files].forEach(f => { const li = document.createElement('li'); li.textContent = '✓ ' + f.name + ' · ' + kb(f.size); list.appendChild(li); });
-        erro.hidden = fi.files.length > 0 || !erro.dataset.tentou;
-    }
+    const form = document.getElementById('impForm'), fi = document.getElementById('fileIn'), drop = document.getElementById('drop'),
+          list = document.getElementById('dropFiles'), erro = document.getElementById('impErro'), btn = document.getElementById('impBtn'),
+          ta = form.querySelector('textarea[name=Lista]');
+    const mostrar = () => { list.innerHTML = ''; [...fi.files].forEach(f => { const li = document.createElement('li'); li.textContent = '✓ ' + f.name; list.appendChild(li); }); if (fi.files.length) erro.hidden = true; };
     fi.addEventListener('change', mostrar);
     ['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
     ['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
-    drop.addEventListener('drop', ev => {
-        const dt = new DataTransfer();
-        [...ev.dataTransfer.files].filter(f => f.name.toLowerCase().endsWith('.xlsx')).forEach(f => dt.items.add(f));
-        fi.files = dt.files; mostrar();
-    });
+    drop.addEventListener('drop', ev => { const dt = new DataTransfer(); if (ev.dataTransfer.files[0]) dt.items.add(ev.dataTransfer.files[0]); fi.files = dt.files; mostrar(); });
     form.addEventListener('submit', ev => {
-        if (!fi.files.length) { ev.preventDefault(); erro.dataset.tentou = '1'; erro.hidden = false; return; }
+        if (!fi.files.length && !ta.value.trim()) { ev.preventDefault(); erro.hidden = false; return; }
         btn.classList.add('loading'); btn.textContent = 'Importando…';
-        msg.textContent = 'Enviando e processando — pode levar até 1 minuto. Não feche a página.';
     });
 })();
 </script>

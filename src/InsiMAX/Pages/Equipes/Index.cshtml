@@ -7,6 +7,7 @@
 }
 @section Acoes {
     <a class="btn ghost" asp-page-handler="Exportar">@Ic.I("download") Exportar Excel</a>
+    @if (User.IsInRole(Perfis.Admin)) { <a class="btn primary" href="/Importar">@Ic.I("upload") Importar lista</a> }
 }
 
 <div class="eq-top">
@@ -30,7 +31,7 @@
 
 @if (!Model.Membros.Any())
 {
-    <div class="card empty">@Ic.I("users", 36)<h3>Nenhum colaborador cadastrado</h3><p class="muted">Importe a aba "Times" da planilha de inspeções em <a href="/Importar">Importar planilhas</a>.</p></div>
+    <div class="card empty">@Ic.I("users", 36)<h3>Nenhum colaborador cadastrado</h3><p class="muted">Envie a lista de colaboradores em <a href="/Importar">Importar colaboradores</a> ou adicione um a um acima.</p></div>
 }
 
 <div class="eq-grid">
