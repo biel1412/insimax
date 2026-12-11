@@ -1,0 +1,108 @@
+@page
+@model InsiMAX.Pages.Chamados.IndexModel
+@{
+    ViewData["Title"] = "Chamados";
+    ViewData["Kicker"] = "Operação";
+    var f = Model.F;
+    var rota = f.Rota();
+}
+@section Acoes {
+    <a class="btn ghost" asp-page-handler="Exportar" asp-all-route-data="rota.Where(kv => kv.Value != null).ToDictionary(kv => kv.Key, kv => kv.Value!)">@Ic.I("download") Exportar Excel</a>
+    @if (Model.PodeEditar)
+    {
+        <a class="btn primary" href="/Chamados/Editar">@Ic.I("plus") Registrar chamado</a>
+    }
+}
+
+<div class="strip">
+    <div class="strip-i"><span>Chamados no filtro</span><b>@Formatos.Numero(Model.Total)</b></div>
+    <div class="strip-i"><span>Com desvio</span><b>@Formatos.Numero(Model.ComDesvio)</b><em>@(Model.Total == 0 ? "—" : Formatos.Pct((double)Model.ComDesvio / Model.Total))</em></div>
+    <div class="strip-i"><span>Encaminhados ACT</span><b>@Formatos.Numero(Model.ComAct)</b></div>
+    <div class="strip-i"><span>Em aberto</span><b>@Formatos.Numero(Model.Abertos)</b></div>
+</div>
+
+<form method="get" class="card filters">
+    <label class="fld sm"><span>De</span><input type="date" name="De" value="@f.De?.ToString("yyyy-MM-dd")" /></label>
+    <label class="fld sm"><span>Até</span><input type="date" name="Ate" value="@f.Ate?.ToString("yyyy-MM-dd")" /></label>
+    <label class="fld sm"><span>Operador</span>
+        <select name="Operador"><option value="">Todos</option>
+            @foreach (var o in Model.Operadores) { <option value="@o" selected="@(o == f.Operador)">@o</option> }
+        </select></label>
+    <label class="fld sm"><span>Tipo de fluxo</span>
+        <select name="TipoFluxo"><option value="">Todos</option>
+            @foreach (var o in Catalogos.TiposFluxo) { <option value="@o" selected="@(o == f.TipoFluxo)">@o</option> }
+        </select></label>
+    <label class="fld sm"><span>Categoria</span>
+        <select name="Categoria"><option value="">Todas</option>
+            @foreach (var o in Model.Categorias) { <option value="@o" selected="@(string.Equals(o, f.Categoria, StringComparison.OrdinalIgnoreCase))">@o</option> }
+        </select></label>
+    <label class="fld sm"><span>Status</span>
+        <select name="Status"><option value="">Todos</option>
+            @foreach (var o in Catalogos.Status) { <option value="@o" selected="@(o == f.Status)">@o</option> }
+        </select></label>
+    <label class="fld grow"><span>Buscar</span>
+        <span class="inp-ic">@Ic.I("search", 16)<input name="Busca" value="@f.Busca" placeholder="ID, CPF/CNPJ, COOP ou anotação" /></span></label>
+    <div class="chk-row">
+        <label class="chk"><input type="checkbox" name="SomenteDesvio" value="true" checked="@f.SomenteDesvio" /> Com desvio</label>
+        <label class="chk"><input type="checkbox" name="SomenteAct" value="true" checked="@f.SomenteAct" /> ACT</label>
+    </div>
+    <div class="filters-btns">
+        <button class="btn primary" type="submit">@Ic.I("filter", 16) Filtrar</button>
+        <a class="btn ghost" href="/Chamados">Limpar</a>
+    </div>
+</form>
+
+<div class="card table-card">
+    @if (Model.Itens.Count == 0)
+    {
+        <div class="empty">
+            @Ic.I("ticket", 36)
+            <h3>Nenhum chamado encontrado</h3>
+            <p class="muted">Ajuste os filtros ou registre um novo chamado.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap">
+        <table class="tbl">
+            <thead>
+            <tr>
+                <th>Data</th><th>ID do chamado</th><th>CPF/CNPJ</th><th>COOP_PA</th><th>Fluxo</th><th>Operador</th><th>Anotação</th><th>Desvio / ACT</th><th>Status</th><th></th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var c in Model.Itens)
+            {
+                <tr>
+                    <td class="nowrap">@c.Data.ToString("dd/MM/yyyy")</td>
+                    <td><span class="mono strong">@c.Protocolo</span></td>
+                    <td class="mono nowrap">@c.CpfCnpj</td>
+                    <td class="mono">@c.Coop</td>
+                    <td><span class="tag @PaginaBase.FluxoCss(c.TipoFluxo)">@c.TipoFluxo</span></td>
+                    <td><span class="person"><span class="avatar xs">@Formatos.Iniciais(c.Operador)</span>@c.Operador</span></td>
+                    <td class="clip" title="@c.Anotacoes">
+                        @if (c.Categoria.Length > 0) { <b>@c.Categoria</b> }
+                        @if (c.Encaminhado.Length > 0) { <span class="muted"> → @c.Encaminhado</span> }
+                    </td>
+                    <td class="nowrap">
+                        @if (c.TemDesvio) { <span class="pill warn" title="Chamado com desvio">@c.ChamadoDesvio</span> }
+                        @if (c.TemAct) { <span class="pill info" title="Encaminhado ao ACT">ACT</span> }
+                    </td>
+                    <td><span class="status @PaginaBase.StatusCss(c.Status)">@c.Status</span></td>
+                    <td class="row-act">
+                        @if (Model.PodeEditar)
+                        {
+                            <a href="/Chamados/Editar?id=@c.Id" title="Editar">@Ic.I("edit", 16)</a>
+                            <form method="post" asp-page-handler="Excluir" asp-route-id="@c.Id" onsubmit="return confirm('Excluir o chamado @c.Protocolo?')">
+                                <button type="submit" title="Excluir">@Ic.I("trash", 16)</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        </div>
+        <partial name="_Paginacao" model="(Model.Pagina, Model.Paginas, rota, Model.Total)" />
+    }
+</div>

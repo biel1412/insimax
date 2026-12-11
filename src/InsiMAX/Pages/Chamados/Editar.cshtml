@@ -1,0 +1,94 @@
+@page
+@model InsiMAX.Pages.Chamados.EditarModel
+@{
+    var novo = Model.Input.Id == 0;
+    ViewData["Title"] = novo ? "Registrar chamado" : $"Editar chamado {Model.Input.Protocolo}";
+    ViewData["Kicker"] = "Operação";
+}
+@section Acoes {
+    <a class="btn ghost" href="/Chamados">Voltar à lista</a>
+}
+
+<div class="form-grid">
+<form method="post" class="card pad-lg form" autocomplete="off">
+    <input type="hidden" asp-for="Input.Id" />
+    <div asp-validation-summary="ModelOnly" class="alert erro"></div>
+
+    <div class="form-sec">
+        <h3>@Ic.I("ticket") Identificação</h3>
+        <div class="row">
+            <label class="fld"><span>Data</span><input asp-for="Input.Data" type="date" asp-format="{0:yyyy-MM-dd}" required /></label>
+            <label class="fld"><span>ID do chamado *</span><input asp-for="Input.Protocolo" class="mono" placeholder="S-2503345622" autofocus data-upper /><span asp-validation-for="Input.Protocolo" class="err"></span></label>
+            <label class="fld"><span>Status</span>
+                <select asp-for="Input.Status" asp-items="@(new SelectList(Catalogos.Status))"></select></label>
+        </div>
+        <div class="row">
+            <label class="fld"><span>CPF/CNPJ</span><input asp-for="Input.CpfCnpj" class="mono" data-doc placeholder="000.000.000-00" inputmode="numeric" /><span asp-validation-for="Input.CpfCnpj" class="err"></span></label>
+            <label class="fld"><span>COOP_PA</span><input asp-for="Input.Coop" class="mono" data-coop placeholder="3054_01" inputmode="numeric" /><span asp-validation-for="Input.Coop" class="err"></span></label>
+            <label class="fld"><span>Operador *</span>
+                <input asp-for="Input.Operador" list="ops" placeholder="nome.sobrenome" /><span asp-validation-for="Input.Operador" class="err"></span></label>
+            <datalist id="ops">@foreach (var o in Model.Operadores) { <option value="@o"></option> }</datalist>
+        </div>
+    </div>
+
+    <div class="form-sec">
+        <h3>@Ic.I("layers") Tipo de fluxo *</h3>
+        <div class="seg" role="radiogroup">
+            @foreach (var t in Catalogos.TiposFluxo)
+            {
+                <label class="seg-i @PaginaBase.FluxoCss(t)"><input type="radio" name="Input.TipoFluxo" value="@t" checked="@(Model.Input.TipoFluxo == t)" /><span>@t.Replace("_", " ")</span></label>
+            }
+        </div>
+        <span asp-validation-for="Input.TipoFluxo" class="err"></span>
+    </div>
+
+    <div class="form-sec">
+        <h3>@Ic.I("edit") Anotações</h3>
+        <div class="row">
+            <label class="fld"><span>Categoria</span><input asp-for="Input.Categoria" list="cats" placeholder="Ex.: Cancelamento, Devolução correta…" /></label>
+            <datalist id="cats">@foreach (var o in Model.Categorias) { <option value="@o"></option> }</datalist>
+            <label class="fld"><span>Encaminhado para / detalhe</span><input asp-for="Input.Encaminhado" placeholder="Ex.: Carol, Paloma, Estado civil…" /></label>
+        </div>
+        <label class="fld"><span>Anotação completa</span><textarea asp-for="Input.Anotacoes" rows="3" placeholder="Se ficar em branco, é montada com Categoria > Encaminhado"></textarea></label>
+        <div class="row">
+            <label class="fld"><span>Chamado com desvio</span><input asp-for="Input.ChamadoDesvio" class="mono" placeholder="S-…" data-upper /></label>
+            <label class="fld"><span>Chamado &gt; ACT</span><input asp-for="Input.ChamadoAct" class="mono" placeholder="S-…" data-upper /></label>
+        </div>
+    </div>
+
+    <div class="form-foot">
+        @if (novo)
+        {
+            <button class="btn primary" type="submit" name="acao" value="novo">@Ic.I("plus") Salvar e registrar outro</button>
+            <button class="btn" type="submit" name="acao" value="salvar">Salvar</button>
+            <span class="muted kbd-hint">Dica: <kbd>Ctrl</kbd> + <kbd>Enter</kbd> salva e abre o próximo</span>
+        }
+        else
+        {
+            <button class="btn primary" type="submit" name="acao" value="salvar">@Ic.I("check") Salvar alterações</button>
+            <span class="muted">Registrado por @Model.Input.CriadoPor em @Model.Input.CriadoEm.AddHours(-3).ToString("dd/MM/yyyy HH:mm")</span>
+        }
+    </div>
+</form>
+
+<aside class="card pad side">
+    <h3>@Ic.I("clock") Seus registros de hoje</h3>
+    @if (Model.RecentesHoje.Count == 0)
+    {
+        <p class="muted">Nenhum chamado registrado por você hoje.</p>
+    }
+    else
+    {
+        <ul class="mini-list">
+            @foreach (var c in Model.RecentesHoje)
+            {
+                <li><a href="/Chamados/Editar?id=@c.Id"><span class="mono strong">@c.Protocolo</span><span class="tag @PaginaBase.FluxoCss(c.TipoFluxo)">@c.TipoFluxo</span></a></li>
+            }
+        </ul>
+    }
+    <div class="tip">
+        <b>Padrões da planilha</b>
+        <p>ID: <span class="mono">S-2503345622</span><br/>COOP_PA: <span class="mono">3054_01</span><br/>CPF/CNPJ é formatado automaticamente.</p>
+    </div>
+</aside>
+</div>

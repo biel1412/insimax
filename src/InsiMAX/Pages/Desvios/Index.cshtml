@@ -1,0 +1,102 @@
+@page
+@model InsiMAX.Pages.Desvios.IndexModel
+@{
+    ViewData["Title"] = "Desvios de inspeção";
+    ViewData["Kicker"] = "Qualidade";
+    var f = Model.F;
+    var rota = f.Rota();
+}
+@section Acoes {
+    <a class="btn ghost" asp-page-handler="Exportar" asp-all-route-data="rota.Where(kv => kv.Value != null).ToDictionary(kv => kv.Key, kv => kv.Value!)">@Ic.I("download") Exportar Excel</a>
+    @if (Model.PodeEditar)
+    {
+        <a class="btn primary" href="/Desvios/Editar">@Ic.I("plus") Registrar desvio</a>
+    }
+}
+
+<div class="strip">
+    <div class="strip-i"><span>Desvios válidos</span><b>@Formatos.Numero(Model.Validos)</b></div>
+    <div class="strip-i"><span>Reprovação incorreta</span><b>@Formatos.Numero(Model.Reprov)</b><em>@(Model.Validos == 0 ? "—" : Formatos.Pct((double)Model.Reprov / Model.Validos))</em></div>
+    <div class="strip-i"><span>Aprovação incorreta</span><b>@Formatos.Numero(Model.Aprov)</b><em>@(Model.Validos == 0 ? "—" : Formatos.Pct((double)Model.Aprov / Model.Validos))</em></div>
+    <div class="strip-i"><span>Desconsiderados</span><b>@Formatos.Numero(Model.Descons)</b></div>
+</div>
+
+<form method="get" class="card filters">
+    <label class="fld sm"><span>De</span><input type="date" name="De" value="@f.De?.ToString("yyyy-MM-dd")" /></label>
+    <label class="fld sm"><span>Até</span><input type="date" name="Ate" value="@f.Ate?.ToString("yyyy-MM-dd")" /></label>
+    <label class="fld sm"><span>Operador</span>
+        <select name="Operador"><option value="">Todos</option>
+            @foreach (var o in Model.Operadores) { <option value="@o" selected="@(o == f.Operador)">@o</option> }
+        </select></label>
+    <label class="fld sm"><span>Colaborador</span>
+        <select name="Colaborador"><option value="">Todos</option>
+            @foreach (var o in Model.Colaboradores) { <option value="@o" selected="@(o == f.Colaborador)">@o</option> }
+        </select></label>
+    <label class="fld sm"><span>Coordenação</span>
+        <select name="Coordenacao"><option value="">Todas</option>
+            @foreach (var o in Model.Coordenacoes) { <option value="@o" selected="@(o == f.Coordenacao)">@o</option> }
+        </select></label>
+    <label class="fld sm"><span>Tipo de erro</span>
+        <select name="TipoErro"><option value="">Todos</option>
+            @foreach (var o in Catalogos.TiposErro) { <option value="@o" selected="@(o == f.TipoErro)">@o</option> }
+        </select></label>
+    <label class="fld sm"><span>Autorização</span>
+        <select name="TipoAutorizacao"><option value="">Todas</option>
+            @foreach (var o in Catalogos.TiposFluxo) { <option value="@o" selected="@(o == f.TipoAutorizacao)">@o</option> }
+        </select></label>
+    <label class="fld sm"><span>Origem</span>
+        <select name="Origem"><option value="">Todas</option>
+            @foreach (var o in Catalogos.Origens) { <option value="@o" selected="@(o == f.Origem)">@o</option> }
+        </select></label>
+    <label class="fld grow"><span>Buscar</span>
+        <span class="inp-ic">@Ic.I("search", 16)<input name="Busca" value="@f.Busca" placeholder="Descrição, CPF/CNPJ, COOP, colaborador" /></span></label>
+    <div class="chk-row">
+        <label class="chk"><input type="checkbox" name="OcultarDesconsiderados" value="true" checked="@f.OcultarDesconsiderados" /> Ocultar desconsiderados</label>
+    </div>
+    <div class="filters-btns">
+        <button class="btn primary" type="submit">@Ic.I("filter", 16) Filtrar</button>
+        <a class="btn ghost" href="/Desvios">Limpar</a>
+    </div>
+</form>
+
+<div class="card table-card">
+    @if (Model.Itens.Count == 0)
+    {
+        <div class="empty">@Ic.I("alert", 36)<h3>Nenhum desvio encontrado</h3><p class="muted">Ajuste os filtros ou registre um novo desvio.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+        <table class="tbl">
+            <thead><tr><th>Inspeção</th><th>Colaborador</th><th>Autorização</th><th>Erro</th><th>Descrição</th><th>CPF/CNPJ · COOP</th><th>Operador</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var d in Model.Itens)
+            {
+                <tr class="@(d.Desconsiderado ? "dim" : "")">
+                    <td class="nowrap">@d.DataInspecao.ToString("dd/MM/yyyy")</td>
+                    <td><span class="person"><span class="avatar xs">@Formatos.Iniciais(d.Colaborador)</span><span>@d.Colaborador<small class="muted block">@d.Lideranca</small></span></span></td>
+                    <td><span class="tag @PaginaBase.FluxoCss(d.TipoAutorizacao)">@d.TipoAutorizacao</span></td>
+                    <td class="nowrap">
+                        <span class="err-kind @(d.TipoErro.StartsWith("Reprov") ? "rep" : "apr")">@d.TipoErro</span>
+                        @if (d.Desconsiderado) { <span class="pill">Desconsiderado</span> }
+                    </td>
+                    <td class="desc"><span class="clamp" title="@d.Descricao">@d.Descricao</span></td>
+                    <td class="mono nowrap">@d.CpfCnpj<small class="muted block">@d.Coop</small></td>
+                    <td class="nowrap">@d.Operador<small class="muted block">@d.Origem</small></td>
+                    <td class="row-act">
+                        @if (Model.PodeEditar)
+                        {
+                            <a href="/Desvios/Editar?id=@d.Id" title="Editar">@Ic.I("edit", 16)</a>
+                            <form method="post" asp-page-handler="Excluir" asp-route-id="@d.Id" onsubmit="return confirm('Excluir este desvio?')">
+                                <button type="submit" title="Excluir">@Ic.I("trash", 16)</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        </div>
+        <partial name="_Paginacao" model="(Model.Pagina, Model.Paginas, rota, Model.Total)" />
+    }
+</div>

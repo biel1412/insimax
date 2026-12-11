@@ -1,0 +1,63 @@
+@page
+@model InsiMAX.Pages.Importar.IndexModel
+@{
+    ViewData["Title"] = "Importar planilhas";
+    ViewData["Kicker"] = "Administração";
+}
+<div class="form-grid">
+    <form method="post" enctype="multipart/form-data" class="card pad-lg">
+        <label class="drop" id="drop">
+            @Ic.I("upload", 34)
+            <b>Arraste as planilhas aqui ou clique para escolher</b>
+            <span class="muted">Aceita os arquivos <span class="mono">Chamados</span> e <span class="mono">Inspeções</span> (.xlsx). Pode enviar os dois juntos.</span>
+            <input type="file" name="arquivos" accept=".xlsx" multiple required id="fileIn" />
+            <span class="drop-files" id="dropFiles"></span>
+        </label>
+        <div class="form-foot">
+            <button class="btn primary" type="submit" onclick="this.classList.add('loading');this.innerText='Importando…'">@Ic.I("upload") Importar</button>
+            <span class="muted">Registros repetidos são ignorados automaticamente — pode reimportar sem medo.</span>
+        </div>
+
+        @foreach (var (arq, r) in Model.Resultados)
+        {
+            <div class="imp-res">
+                <h4>@Ic.I("file") @arq</h4>
+                @foreach (var a in r.Avisos) { <div class="alert erro">@Ic.I("alert") @a</div> }
+                @if (!r.Vazio)
+                {
+                    <div class="imp-kpis">
+                        <div><span>Chamados novos</span><b>@Formatos.Numero(r.ChamadosNovos)</b><small>@Formatos.Numero(r.ChamadosDuplicados) já existiam</small></div>
+                        <div><span>Desvios novos</span><b>@Formatos.Numero(r.DesviosNovos)</b><small>@Formatos.Numero(r.DesviosDuplicados) já existiam</small></div>
+                        <div><span>Membros de time</span><b>@Formatos.Numero(r.MembrosTime)</b><small>atualizados</small></div>
+                    </div>
+                    <details><summary>Abas lidas (@r.Abas.Count)</summary><ul class="abas">@foreach (var a in r.Abas) { <li>@a</li> }</ul></details>
+                }
+            </div>
+        }
+    </form>
+
+    <aside class="card pad side">
+        <h3>@Ic.I("layers") Como é lido</h3>
+        <div class="tip">
+            <b>Chamados</b>
+            <p>Uma aba por mês com <span class="mono">DATA · ID DO CHAMADO · CPF/CNPJ · COOP_PA · TIPO DE FLUXO · OPERADOR · ANOTAÇÕES</span>. A data em branco herda a da linha anterior. "Categoria &gt; Pessoa" na anotação vira categoria e encaminhamento.</p>
+        </div>
+        <div class="tip">
+            <b>Inspeções</b>
+            <p>Abas mensais com <span class="mono">TIPO DE ERRO</span> viram desvios. A aba <span class="mono">Times</span> alimenta Equipes (colaborador → inspetor → liderança → coordenação).</p>
+        </div>
+        <div class="tip">
+            <b>Duplicados</b>
+            <p>Chamado: mesmo ID na mesma data. Desvio: mesma data, documento, colaborador e descrição.</p>
+        </div>
+    </aside>
+</div>
+@section Scripts {
+<script>
+    const fi = document.getElementById('fileIn'), out = document.getElementById('dropFiles'), drop = document.getElementById('drop');
+    fi.addEventListener('change', () => out.textContent = [...fi.files].map(f => f.name).join(' · '));
+    ['dragenter','dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+    drop.addEventListener('drop', ev => { fi.files = ev.dataTransfer.files; fi.dispatchEvent(new Event('change')); });
+</script>
+}

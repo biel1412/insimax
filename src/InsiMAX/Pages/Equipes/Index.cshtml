@@ -1,0 +1,70 @@
+@page
+@model InsiMAX.Pages.Equipes.IndexModel
+@{
+    ViewData["Title"] = "Equipes";
+    ViewData["Kicker"] = "Qualidade";
+    var porCoord = Model.Membros.GroupBy(m => string.IsNullOrEmpty(m.Coordenacao) ? "(sem coordenação)" : m.Coordenacao).OrderBy(g => g.Key);
+}
+@section Acoes {
+    <a class="btn ghost" asp-page-handler="Exportar">@Ic.I("download") Exportar Excel</a>
+}
+
+<div class="eq-top">
+    <form method="get" class="card filters compact">
+        <label class="fld grow"><span>Buscar</span><span class="inp-ic">@Ic.I("search", 16)<input name="Busca" value="@Model.Busca" placeholder="Colaborador, inspetor, liderança…" /></span></label>
+        <label class="chk"><input type="checkbox" name="Inativos" value="true" checked="@Model.Inativos" /> Mostrar desligados</label>
+        <button class="btn primary">Filtrar</button>
+    </form>
+    @if (Model.PodeEditar)
+    {
+        <form method="post" asp-page-handler="Salvar" class="card filters compact">
+            <label class="fld"><span>Colaborador</span><input name="Novo.Colaborador" placeholder="nome.sobrenome" required /></label>
+            <label class="fld"><span>Inspetor</span><input name="Novo.Inspetor" /></label>
+            <label class="fld"><span>Liderança</span><input name="Novo.Lideranca" /></label>
+            <label class="fld"><span>Coordenação</span><input name="Novo.Coordenacao" /></label>
+            <input type="hidden" name="Novo.Ativo" value="true" />
+            <button class="btn">@Ic.I("plus", 16) Adicionar / atualizar</button>
+        </form>
+    }
+</div>
+
+@if (!Model.Membros.Any())
+{
+    <div class="card empty">@Ic.I("users", 36)<h3>Nenhum colaborador cadastrado</h3><p class="muted">Importe a aba "Times" da planilha de inspeções em <a href="/Importar">Importar planilhas</a>.</p></div>
+}
+
+<div class="eq-grid">
+@foreach (var coord in porCoord)
+{
+    <section class="card eq-card">
+        <header>
+            <span class="avatar">@Formatos.Iniciais(coord.Key)</span>
+            <div><small>Coordenação</small><h3>@coord.Key</h3></div>
+            <span class="pill">@coord.Count() pessoas</span>
+        </header>
+        @foreach (var lid in coord.GroupBy(m => m.Lideranca).OrderBy(g => g.Key))
+        {
+            <div class="eq-lid">
+                <div class="eq-lid-h">@Ic.I("users", 14) Liderança <b>@(string.IsNullOrEmpty(lid.Key) ? "—" : lid.Key)</b></div>
+                <ul>
+                @foreach (var m in lid.OrderBy(x => x.Colaborador))
+                {
+                    var n = Model.DesviosPorColaborador.GetValueOrDefault(m.Colaborador.ToLowerInvariant());
+                    <li class="@(m.Ativo ? "" : "off")">
+                        <span class="person"><span class="avatar xs">@Formatos.Iniciais(m.Colaborador)</span>@m.Colaborador</span>
+                        <span class="muted small">insp. @m.Inspetor</span>
+                        @if (n > 0) { <a class="pill warn" href="/Desvios?Colaborador=@m.Colaborador" title="Desvios válidos no ano">@n</a> }
+                        @if (Model.PodeEditar)
+                        {
+                            <form method="post" asp-page-handler="Alternar" asp-route-id="@m.Id" asp-route-Busca="@Model.Busca" asp-route-Inativos="@Model.Inativos">
+                                <button class="link small" title="@(m.Ativo ? "Marcar como desligado" : "Reativar")">@(m.Ativo ? "desligar" : "reativar")</button>
+                            </form>
+                        }
+                    </li>
+                }
+                </ul>
+            </div>
+        }
+    </section>
+}
+</div>

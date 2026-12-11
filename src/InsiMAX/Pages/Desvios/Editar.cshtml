@@ -1,0 +1,91 @@
+@page
+@model InsiMAX.Pages.Desvios.EditarModel
+@{
+    var novo = Model.Input.Id == 0;
+    ViewData["Title"] = novo ? "Registrar desvio" : "Editar desvio";
+    ViewData["Kicker"] = "Qualidade";
+    var mapa = Model.Time.GroupBy(m => m.Colaborador.ToLowerInvariant()).ToDictionary(g => g.Key, g => new[] { g.First().Inspetor, g.First().Lideranca, g.First().Coordenacao });
+}
+@section Acoes { <a class="btn ghost" href="/Desvios">Voltar à lista</a> }
+
+<form method="post" class="card pad-lg form narrow" autocomplete="off">
+    <input type="hidden" asp-for="Input.Id" />
+    <div class="form-sec">
+        <h3>@Ic.I("user") Colaborador e hierarquia</h3>
+        <div class="row">
+            <label class="fld"><span>Colaborador *</span><input asp-for="Input.Colaborador" list="colabs" id="colab" placeholder="nome.sobrenome" /><span asp-validation-for="Input.Colaborador" class="err"></span></label>
+            <datalist id="colabs">@foreach (var m in Model.Time.Where(t => t.Ativo)) { <option value="@m.Colaborador">@m.Lideranca</option> }</datalist>
+            <label class="fld"><span>Inspetor do time</span><input asp-for="Input.InspetorTime" id="insp" /></label>
+        </div>
+        <div class="row">
+            <label class="fld"><span>Liderança</span><input asp-for="Input.Lideranca" id="lider" /></label>
+            <label class="fld"><span>Coordenação</span><input asp-for="Input.Coordenacao" id="coord" /></label>
+        </div>
+        <p class="hint">A hierarquia é preenchida automaticamente a partir de <a href="/Equipes">Equipes</a>.</p>
+    </div>
+
+    <div class="form-sec">
+        <h3>@Ic.I("file") Fluxo inspecionado</h3>
+        <div class="row">
+            <label class="fld"><span>Data da inspeção</span><input asp-for="Input.DataInspecao" type="date" asp-format="{0:yyyy-MM-dd}" /></label>
+            <label class="fld"><span>Data de execução</span><input asp-for="Input.DataExecucao" type="date" asp-format="{0:yyyy-MM-dd}" /></label>
+            <label class="fld"><span>Operador (inspetor)</span><input asp-for="Input.Operador" list="ops" /></label>
+            <datalist id="ops">@foreach (var o in Model.Operadores) { <option value="@o"></option> }</datalist>
+        </div>
+        <div class="row">
+            <label class="fld"><span>CPF/CNPJ</span><input asp-for="Input.CpfCnpj" class="mono" data-doc inputmode="numeric" /></label>
+            <label class="fld"><span>COOP</span><input asp-for="Input.Coop" class="mono" data-coop placeholder="3054_01" /></label>
+            <label class="fld"><span>Tipo</span><select asp-for="Input.Tipo" asp-items="@(new SelectList(Catalogos.TiposDesvio))"></select></label>
+            <label class="fld"><span>Origem</span><select asp-for="Input.Origem" asp-items="@(new SelectList(Catalogos.Origens))"></select></label>
+        </div>
+        <div class="row">
+            <label class="fld"><span>Tipo de autorização *</span>
+                <select asp-for="Input.TipoAutorizacao"><option value="">Selecione…</option>
+                    @foreach (var t in Catalogos.TiposFluxo) { <option value="@t">@t</option> }
+                </select><span asp-validation-for="Input.TipoAutorizacao" class="err"></span></label>
+            <label class="fld"><span>Chamado relacionado</span><input asp-for="Input.ChamadoProtocolo" class="mono" placeholder="S-…" data-upper /></label>
+        </div>
+    </div>
+
+    <div class="form-sec">
+        <h3>@Ic.I("alert") Desvio</h3>
+        <div class="seg two" role="radiogroup">
+            @foreach (var t in Catalogos.TiposErro)
+            {
+                <label class="seg-i @(t.StartsWith("Reprov") ? "rep" : "apr")"><input type="radio" name="Input.TipoErro" value="@t" checked="@(Model.Input.TipoErro == t)" /><span>@t</span></label>
+            }
+        </div>
+        <span asp-validation-for="Input.TipoErro" class="err"></span>
+        <label class="fld"><span>Descrição *</span><textarea asp-for="Input.Descricao" rows="4" placeholder="Ex.: Renda agropecuária: aprovou o fluxo sem fazer o cálculo da divisão da renda…"></textarea><span asp-validation-for="Input.Descricao" class="err"></span></label>
+        <div class="row">
+            <label class="fld"><span>Ajustes</span><input asp-for="Input.Ajustes" placeholder="Sem ajustes, Ajustado…" /></label>
+            <label class="chk big"><input asp-for="Input.Desconsiderado" /> Desvio desconsiderado</label>
+        </div>
+    </div>
+
+    <div class="form-foot">
+        @if (novo)
+        {
+            <button class="btn primary" name="acao" value="novo">@Ic.I("plus") Salvar e registrar outro</button>
+            <button class="btn" name="acao" value="salvar">Salvar</button>
+        }
+        else
+        {
+            <button class="btn primary" name="acao" value="salvar">@Ic.I("check") Salvar alterações</button>
+        }
+    </div>
+</form>
+
+@section Scripts {
+<script>
+    (function () {
+        const mapa = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(mapa));
+        const c = document.getElementById('colab');
+        c && c.addEventListener('change', () => {
+            const m = mapa[c.value.trim().toLowerCase()];
+            if (!m) return;
+            [['insp', 0], ['lider', 1], ['coord', 2]].forEach(([id, i]) => { const el = document.getElementById(id); if (el) el.value = m[i]; });
+        });
+    })();
+</script>
+}

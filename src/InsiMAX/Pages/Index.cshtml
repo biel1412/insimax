@@ -1,0 +1,195 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["Kicker"] = "Visão geral da operação";
+    var d = Model.D;
+    var varCh = d.Variacao(d.Chamados, d.ChamadosAnterior);
+    var varDv = d.Variacao(d.Desvios, d.DesviosAnterior);
+    var pctDesvio = d.Chamados == 0 ? 0 : (double)d.ChamadosComDesvio / d.Chamados;
+    var pctRep = d.Desvios == 0 ? 0 : (double)d.Reprovacoes / d.Desvios;
+    var maxOp = d.Operacao.Count == 0 ? 1 : d.Operacao.Max(o => o.Total);
+    var maxCol = d.TopColaboradores.Count == 0 ? 1 : d.TopColaboradores.Max(o => o.Total);
+    var maxCoop = d.TopCoops.Count == 0 ? 1 : d.TopCoops.Max(o => o.Total);
+    var diasUteis = Formatos.DiasUteis(d.De, d.Ate > DateTime.Today ? DateTime.Today : d.Ate);
+    string Q(string periodo) => $"?Periodo={periodo}" + (string.IsNullOrEmpty(Model.Operador) ? "" : $"&Operador={Model.Operador}") + (string.IsNullOrEmpty(Model.Fluxo) ? "" : $"&Fluxo={Model.Fluxo}");
+    var exportCh = $"/Chamados?handler=Exportar&De={d.De:yyyy-MM-dd}&Ate={d.Ate:yyyy-MM-dd}" + (string.IsNullOrEmpty(Model.Operador) ? "" : $"&Operador={Model.Operador}") + (string.IsNullOrEmpty(Model.Fluxo) ? "" : $"&TipoFluxo={Model.Fluxo}");
+    var exportDv = $"/Desvios?handler=Exportar&De={d.De:yyyy-MM-dd}&Ate={d.Ate:yyyy-MM-dd}";
+}
+@section Acoes {
+    <div class="split">
+        <a class="btn ghost" href="@exportCh">@Ic.I("download") Chamados</a>
+        <a class="btn ghost" href="@exportDv">@Ic.I("download") Desvios</a>
+    </div>
+    @if (Model.PodeEditar) { <a class="btn primary" href="/Chamados/Editar">@Ic.I("plus") Registrar chamado</a> }
+}
+
+<form method="get" class="dash-filters card">
+    <div class="presets" role="tablist" aria-label="Período">
+        <a class="@(Model.Periodo == "mes" ? "on" : "")" href="@Q("mes")">Este mês</a>
+        <a class="@(Model.Periodo == "mesant" ? "on" : "")" href="@Q("mesant")">Mês anterior</a>
+        <a class="@(Model.Periodo == "tri" ? "on" : "")" href="@Q("tri")">3 meses</a>
+        <a class="@(Model.Periodo == "ano" ? "on" : "")" href="@Q("ano")">Ano</a>
+        <a class="@(Model.Periodo == "12m" ? "on" : "")" href="@Q("12m")">12 meses</a>
+    </div>
+    <div class="dash-filters-r">
+        <label class="fld xs"><span>De</span><input type="date" name="De" value="@d.De.ToString("yyyy-MM-dd")" /></label>
+        <label class="fld xs"><span>Até</span><input type="date" name="Ate" value="@d.Ate.ToString("yyyy-MM-dd")" /></label>
+        <label class="fld xs"><span>Operador</span>
+            <select name="Operador"><option value="">Todos</option>@foreach (var o in Model.Operadores) { <option value="@o" selected="@(o == Model.Operador)">@o</option> }</select></label>
+        <label class="fld xs"><span>Fluxo</span>
+            <select name="Fluxo"><option value="">Todos</option>@foreach (var o in Catalogos.TiposFluxo) { <option value="@o" selected="@(o == Model.Fluxo)">@o</option> }</select></label>
+        <button class="btn primary">Aplicar</button>
+    </div>
+</form>
+
+@if (Model.SemDados)
+{
+    <div class="card empty pad-lg">
+        @Ic.I("dash", 40)
+        <h3>Sem dados no período</h3>
+        <p class="muted">Registre chamados ou importe as planilhas históricas para ver o dashboard.</p>
+        @if (User.IsInRole(Perfis.Admin)) { <a class="btn primary" href="/Importar">@Ic.I("upload") Importar planilhas</a> }
+    </div>
+}
+
+<section class="kpis">
+    <article class="kpi hero">
+        <div class="kpi-top"><span class="kpi-l">Chamados no período</span><span class="kpi-range">@d.De.ToString("dd/MM/yy") – @d.Ate.ToString("dd/MM/yy")</span></div>
+        <div class="kpi-v">@Formatos.Numero(d.Chamados)</div>
+        <div class="kpi-foot">
+            @if (d.ChamadosAnterior > 0)
+            {
+                <span class="delta @(varCh >= 0 ? "up" : "down")">@Ic.I(varCh >= 0 ? "up" : "down", 14) @Formatos.Pct(Math.Abs(varCh))</span>
+                <span>vs. período anterior (@Formatos.Numero(d.ChamadosAnterior))</span>
+            }
+            else { <span>@d.Operadores operadores · @d.Cooperativas cooperativas</span> }
+        </div>
+        <canvas id="spark" height="56" aria-label="Ritmo diário de chamados" role="img"></canvas>
+    </article>
+    <article class="kpi">
+        <span class="kpi-ic">@Ic.I("calendar")</span>
+        <span class="kpi-l">Média por dia útil</span>
+        <div class="kpi-v">@d.MediaDiaUtil.ToString("0.0")</div>
+        <div class="kpi-foot">@diasUteis dias úteis no período</div>
+    </article>
+    <article class="kpi">
+        <span class="kpi-ic warn">@Ic.I("alert")</span>
+        <span class="kpi-l">Chamados com desvio</span>
+        <div class="kpi-v">@Formatos.Numero(d.ChamadosComDesvio)</div>
+        <div class="kpi-foot"><span class="meter"><i style="width:@((pctDesvio * 100).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture))%"></i></span> @Formatos.Pct(pctDesvio) do total</div>
+    </article>
+    <article class="kpi">
+        <span class="kpi-ic info">@Ic.I("arrow")</span>
+        <span class="kpi-l">Encaminhados ao ACT</span>
+        <div class="kpi-v">@Formatos.Numero(d.ChamadosAct)</div>
+        <div class="kpi-foot">@(d.Chamados == 0 ? "—" : Formatos.Pct((double)d.ChamadosAct / d.Chamados)) dos chamados</div>
+    </article>
+    <article class="kpi">
+        <span class="kpi-ic">@Ic.I("shield")</span>
+        <span class="kpi-l">Desvios de inspeção</span>
+        <div class="kpi-v">@Formatos.Numero(d.Desvios)</div>
+        <div class="kpi-foot">
+            @if (d.DesviosAnterior > 0)
+            {
+                <span class="delta @(varDv <= 0 ? "up" : "down")">@Ic.I(varDv >= 0 ? "up" : "down", 14) @Formatos.Pct(Math.Abs(varDv))</span>
+            }
+            <span>@d.DesviosDesconsiderados desconsiderados</span>
+        </div>
+    </article>
+    <article class="kpi">
+        <span class="kpi-ic">@Ic.I("layers")</span>
+        <span class="kpi-l">Reprovação incorreta</span>
+        <div class="kpi-v">@Formatos.Pct(pctRep)</div>
+        <div class="kpi-foot"><span class="dot s1"></span>@Formatos.Numero(d.Reprovacoes) reprov. <span class="dot s2"></span>@Formatos.Numero(d.Aprovacoes) aprov.</div>
+    </article>
+</section>
+
+<section class="grid g-2-1">
+    <article class="card chart-card">
+        <header><div><h3>Volume mensal de chamados</h3><p>Chamados registrados por mês</p></div></header>
+        <div class="chart-box"><canvas id="cMes" role="img" aria-label="Chamados por mês"></canvas></div>
+    </article>
+    <article class="card chart-card">
+        <header><div><h3>Por tipo de fluxo</h3><p>Distribuição dos chamados</p></div></header>
+        <div class="chart-box"><canvas id="cFluxo" role="img" aria-label="Chamados por tipo de fluxo"></canvas></div>
+    </article>
+</section>
+
+<section class="grid g-2-1">
+    <article class="card chart-card">
+        <header><div><h3>Ritmo diário</h3><p>Chamados por dia útil · últimos 45 dias do período</p></div></header>
+        <div class="chart-box"><canvas id="cDia" role="img" aria-label="Chamados por dia"></canvas></div>
+    </article>
+    <article class="card chart-card">
+        <header><div><h3>Principais anotações</h3><p>Categorias mais frequentes</p></div></header>
+        <div class="chart-box tall"><canvas id="cCat" role="img" aria-label="Principais anotações"></canvas></div>
+    </article>
+</section>
+
+<section class="grid g-2-1">
+    <article class="card chart-card">
+        <header>
+            <div><h3>Desvios por mês</h3><p>Desvios válidos apontados nas inspeções</p></div>
+            <div class="legend"><span><i class="s1"></i>Reprovação incorreta</span><span><i class="s2"></i>Aprovação incorreta</span></div>
+        </header>
+        <div class="chart-box"><canvas id="cDesv" role="img" aria-label="Desvios por mês"></canvas></div>
+    </article>
+    <article class="card chart-card">
+        <header><div><h3>Desvios por autorização</h3><p>Onde os erros acontecem</p></div></header>
+        <div class="chart-box"><canvas id="cAut" role="img" aria-label="Desvios por tipo de autorização"></canvas></div>
+    </article>
+</section>
+
+<section class="grid g-3">
+    <article class="card list-card">
+        <header><h3>Operação por operador</h3><span class="muted small">chamados · dias ativos · desvios apontados</span></header>
+        <table class="rank">
+            @foreach (var o in d.Operacao)
+            {
+                <tr>
+                    <td><span class="person"><span class="avatar xs">@Formatos.Iniciais(o.Nome)</span><a href="/Chamados?Operador=@o.Nome&De=@d.De.ToString("yyyy-MM-dd")&Ate=@d.Ate.ToString("yyyy-MM-dd")">@o.Nome</a></span>
+                        <span class="bar"><i style="width:@(Math.Round(100.0 * o.Total / maxOp))%"></i></span></td>
+                    <td class="num strong">@Formatos.Numero(o.Total)</td>
+                    <td class="num muted">@o.B d</td>
+                    <td class="num">@(o.A > 0 ? o.A.ToString() : "—")</td>
+                </tr>
+            }
+        </table>
+    </article>
+    <article class="card list-card">
+        <header><h3>Colaboradores com mais desvios</h3><span class="muted small">reprov. · aprov.</span></header>
+        <table class="rank">
+            @foreach (var c in d.TopColaboradores)
+            {
+                <tr>
+                    <td><span class="person"><span class="avatar xs alt">@Formatos.Iniciais(c.Nome)</span><a href="/Desvios?Colaborador=@c.Nome&De=@d.De.ToString("yyyy-MM-dd")&Ate=@d.Ate.ToString("yyyy-MM-dd")">@c.Nome</a></span>
+                        <span class="bar two"><i class="s1" style="width:@(Math.Round(100.0 * c.A / maxCol))%"></i><i class="s2" style="width:@(Math.Round(100.0 * c.B / maxCol))%"></i></span></td>
+                    <td class="num strong">@c.Total</td>
+                    <td class="num muted">@c.A · @c.B</td>
+                </tr>
+            }
+            @if (d.TopColaboradores.Count == 0) { <tr><td class="muted">Sem desvios no período.</td></tr> }
+        </table>
+    </article>
+    <article class="card list-card">
+        <header><h3>Cooperativas com mais chamados</h3><span class="muted small">chamados · desvios</span></header>
+        <table class="rank">
+            @foreach (var c in d.TopCoops)
+            {
+                <tr>
+                    <td><span class="person"><span class="avatar xs coop">@Ic.I("building", 13)</span><a class="mono" href="/Chamados?Busca=@c.Nome&De=@d.De.ToString("yyyy-MM-dd")&Ate=@d.Ate.ToString("yyyy-MM-dd")">@c.Nome</a></span>
+                        <span class="bar"><i style="width:@(Math.Round(100.0 * c.Total / maxCoop))%"></i></span></td>
+                    <td class="num strong">@c.Total</td>
+                    <td class="num">@(c.A > 0 ? c.A.ToString() : "—")</td>
+                </tr>
+            }
+        </table>
+    </article>
+</section>
+
+@section Scripts {
+<script src="~/lib/chart.umd.min.js"></script>
+<script>window.DASH = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(d));</script>
+<script src="~/js/dashboard.js" asp-append-version="true"></script>
+}

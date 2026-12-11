@@ -1,0 +1,11 @@
+@page
+@model ErrorModel
+@{
+    ViewData["Title"] = "Algo deu errado";
+}
+<div class="card pad-lg empty">
+    @Ic.I("alert", 36)
+    <h3>Não foi possível concluir a operação</h3>
+    <p class="muted">Tente novamente. Se o problema continuar, informe o código: <code>@Model.RequestId</code></p>
+    <a class="btn" href="/">Voltar ao início</a>
+</div>

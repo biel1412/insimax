@@ -1,0 +1,24 @@
+@model (int Pagina, int Paginas, Dictionary<string, string?> Rota, int Total)
+@if (Model.Paginas > 1)
+{
+    var ini = Math.Max(1, Model.Pagina - 2);
+    var fim = Math.Min(Model.Paginas, ini + 4);
+    ini = Math.Max(1, fim - 4);
+    <nav class="pager" aria-label="Paginação">
+        <span class="muted">Página @Model.Pagina de @Model.Paginas · @Formatos.Numero(Model.Total) registros</span>
+        <span class="pager-btns">
+            @if (Model.Pagina > 1)
+            {
+                <a asp-all-route-data="PaginaBase.ComPagina(Model.Rota, Model.Pagina - 1)">‹</a>
+            }
+            @for (var p = ini; p <= fim; p++)
+            {
+                <a class="@(p == Model.Pagina ? "on" : "")" asp-all-route-data="PaginaBase.ComPagina(Model.Rota, p)">@p</a>
+            }
+            @if (Model.Pagina < Model.Paginas)
+            {
+                <a asp-all-route-data="PaginaBase.ComPagina(Model.Rota, Model.Pagina + 1)">›</a>
+            }
+        </span>
+    </nav>
+}

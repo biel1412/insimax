@@ -1,0 +1,92 @@
+@using System.Security.Claims
+@{
+    var path = Context.Request.Path.Value?.ToLowerInvariant() ?? "/";
+    string Ativo(string p) => (p == "/" ? path == "/" || path == "/index" : path.StartsWith(p)) ? "on" : "";
+    var login = User.Identity?.Name ?? "";
+    var nome = User.FindFirst("nome")?.Value ?? Formatos.Nome(login);
+    var perfil = User.FindFirst(ClaimTypes.Role)?.Value ?? "";
+    var admin = User.IsInRole(Perfis.Admin);
+    var escrita = admin || User.IsInRole(Perfis.Operador);
+}
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · InsiMAX</title>
+    <link rel="icon" href="~/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="~/css/fonts.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body>
+<div class="app">
+    <aside class="sb" id="sb">
+        <a class="brand" href="/">
+            <span class="brand-mark">
+                <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4aa3ff"/><stop offset="1" stop-color="#00b894"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#g)"/><path d="M9 22V10M15 22V14M21 22v-8l3-4" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+            </span>
+            <span class="brand-txt"><b>Insi</b>MAX<small>Chamados externos</small></span>
+        </a>
+
+        <nav class="nav">
+            <div class="nav-h">Operação</div>
+            <a class="@Ativo("/")" href="/">@Ic.I("dash") Dashboard</a>
+            <a class="@(path.StartsWith("/chamados") && !path.Contains("editar") ? "on" : "")" href="/Chamados">@Ic.I("ticket") Chamados</a>
+            @if (escrita)
+            {
+                <a class="@(path.StartsWith("/chamados/editar") ? "on" : "")" href="/Chamados/Editar">@Ic.I("plus") Registrar chamado</a>
+            }
+            <div class="nav-h">Qualidade</div>
+            <a class="@(path.StartsWith("/desvios") && !path.Contains("editar") ? "on" : "")" href="/Desvios">@Ic.I("alert") Desvios</a>
+            @if (escrita)
+            {
+                <a class="@(path.StartsWith("/desvios/editar") ? "on" : "")" href="/Desvios/Editar">@Ic.I("plus") Registrar desvio</a>
+            }
+            <a class="@Ativo("/equipes")" href="/Equipes">@Ic.I("users") Equipes</a>
+            @if (admin)
+            {
+                <div class="nav-h">Administração</div>
+                <a class="@Ativo("/importar")" href="/Importar">@Ic.I("upload") Importar planilhas</a>
+                <a class="@Ativo("/usuarios")" href="/Usuarios">@Ic.I("shield") Usuários</a>
+            }
+        </nav>
+
+        <div class="sb-user">
+            <span class="avatar">@Formatos.Iniciais(login)</span>
+            <span class="who"><b>@nome</b><small>@perfil</small></span>
+            <form method="post" action="/Logout" class="logout">
+                @Html.AntiForgeryToken()
+                <button type="submit" title="Sair">@Ic.I("logout")</button>
+            </form>
+        </div>
+    </aside>
+
+    <div class="main">
+        <header class="top">
+            <button class="burger" type="button" onclick="document.getElementById('sb').classList.toggle('open')" aria-label="Menu">@Ic.I("menu", 22)</button>
+            <div class="top-title">
+                @if (ViewData["Kicker"] is string k) { <span class="kicker">@k</span> }
+                <h1>@ViewData["Title"]</h1>
+            </div>
+            <div class="top-actions">@await RenderSectionAsync("Acoes", required: false)</div>
+        </header>
+
+        @if (TempData["Msg"] is string msg)
+        {
+            <div class="toast @(TempData["MsgTipo"] as string ?? "ok")" role="status">
+                @Ic.I(TempData["MsgTipo"] as string == "erro" ? "alert" : "check") <span>@msg</span>
+                <button type="button" onclick="this.parentElement.remove()" aria-label="Fechar">@Ic.I("x", 16)</button>
+            </div>
+        }
+
+        <main class="content">
+            @RenderBody()
+        </main>
+        <footer class="foot">InsiMAX · Plataforma de chamados externos operacionais</footer>
+    </div>
+</div>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

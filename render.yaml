@@ -1,0 +1,25 @@
+# Blueprint do Render: cria o banco PostgreSQL e o serviço web (Docker) já conectados.
+services:
+  - type: web
+    name: insimax
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: insimax-db
+          property: connectionString
+      - key: ADMIN_USER
+        value: admin
+      - key: ADMIN_PASSWORD
+        sync: false          # o Render pede o valor ao criar o Blueprint
+      - key: TZ
+        value: America/Sao_Paulo
+
+databases:
+  - name: insimax-db
+    plan: free               # o plano free expira em 30 dias; para uso real troque por basic-256mb
+    databaseName: insimax
+    user: insimax

@@ -1,0 +1,56 @@
+@page
+@model InsiMAX.Pages.Usuarios.IndexModel
+@{
+    ViewData["Title"] = "Usuários";
+    ViewData["Kicker"] = "Administração";
+}
+<div class="form-grid">
+    <div class="card table-card">
+        <div class="table-wrap">
+        <table class="tbl">
+            <thead><tr><th>Usuário</th><th>Perfil</th><th>Situação</th><th>Nova senha</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var u in Model.Lista)
+            {
+                <tr class="@(u.Ativo ? "" : "dim")">
+                    <td><span class="person"><span class="avatar xs">@Formatos.Iniciais(u.Login)</span><span><b>@u.Nome</b><small class="muted block">@u.Login</small></span></span></td>
+                    <td>
+                        <form method="post" asp-page-handler="Perfil" asp-route-id="@u.Id" class="inline">
+                            <select name="perfil" onchange="this.form.submit()">
+                                @foreach (var p in Perfis.Todos) { <option value="@p" selected="@(p == u.Perfil)">@p</option> }
+                            </select>
+                        </form>
+                    </td>
+                    <td><span class="status @(u.Ativo ? "st-ok" : "st-cancel")">@(u.Ativo ? "Ativo" : "Inativo")</span></td>
+                    <td>
+                        <form method="post" asp-page-handler="Senha" asp-route-id="@u.Id" class="inline">
+                            <input type="password" name="senha" placeholder="••••••" minlength="6" required class="sm-inp" />
+                            <button class="btn sm">Alterar</button>
+                        </form>
+                    </td>
+                    <td class="row-act">
+                        <form method="post" asp-page-handler="Alternar" asp-route-id="@u.Id">
+                            <button class="link small">@(u.Ativo ? "desativar" : "reativar")</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        </div>
+    </div>
+
+    <form method="post" asp-page-handler="Criar" class="card pad side form">
+        <h3>@Ic.I("plus") Novo usuário</h3>
+        <label class="fld"><span>Login</span><input name="login" placeholder="nome.sobrenome" required /></label>
+        <label class="fld"><span>Nome</span><input name="nome" placeholder="Opcional" /></label>
+        <label class="fld"><span>Perfil</span>
+            <select name="perfil">@foreach (var p in Perfis.Todos) { <option value="@p" selected="@(p == Perfis.Operador)">@p</option> }</select></label>
+        <label class="fld"><span>Senha inicial</span><input type="password" name="senha" minlength="6" required /></label>
+        <button class="btn primary block">Criar usuário</button>
+        <div class="tip">
+            <b>Perfis</b>
+            <p><b>Admin</b>: tudo, inclusive importação e usuários.<br/><b>Operador</b>: registra e edita chamados e desvios.<br/><b>Leitura</b>: consulta, dashboard e exportação.</p>
+        </div>
+    </form>
+</div>
