@@ -5,17 +5,20 @@
     ViewData["Kicker"] = "Administração";
 }
 <div class="form-grid">
-    <form method="post" enctype="multipart/form-data" class="card pad-lg">
-        <label class="drop" id="drop">
+    <form method="post" enctype="multipart/form-data" class="card pad-lg" id="impForm">
+        <div class="drop" id="drop">
             @Ic.I("upload", 34)
-            <b>Arraste as planilhas aqui ou clique para escolher</b>
-            <span class="muted">Aceita os arquivos <span class="mono">Chamados</span> e <span class="mono">Inspeções</span> (.xlsx). Pode enviar os dois juntos.</span>
-            <input type="file" name="arquivos" accept=".xlsx" multiple required id="fileIn" />
-            <span class="drop-files" id="dropFiles"></span>
-        </label>
-        <div class="form-foot">
-            <button class="btn primary" type="submit" onclick="this.classList.add('loading');this.innerText='Importando…'">@Ic.I("upload") Importar</button>
-            <span class="muted">Registros repetidos são ignorados automaticamente — pode reimportar sem medo.</span>
+            <b>Arraste as planilhas aqui</b>
+            <span class="muted">ou</span>
+            <label class="btn" for="fileIn">@Ic.I("file", 16) Escolher arquivos</label>
+            <input type="file" name="arquivos" accept=".xlsx" multiple id="fileIn" class="sr-only" />
+            <span class="muted">Planilhas <span class="mono">Chamados</span> e <span class="mono">Inspeções</span> (.xlsx). Pode enviar as duas juntas.</span>
+            <ul class="drop-files" id="dropFiles"></ul>
+        </div>
+        <div class="alert erro" id="impErro" hidden>@Ic.I("alert") Escolha ao menos um arquivo .xlsx antes de importar.</div>
+        <div class="form-foot" style="margin-top:16px">
+            <button class="btn primary" type="submit" id="impBtn">@Ic.I("upload") Importar</button>
+            <span class="muted" id="impMsg">Registros repetidos são ignorados automaticamente — pode reimportar sem medo.</span>
         </div>
 
         @foreach (var (arq, r) in Model.Resultados)
@@ -54,10 +57,29 @@
 </div>
 @section Scripts {
 <script>
-    const fi = document.getElementById('fileIn'), out = document.getElementById('dropFiles'), drop = document.getElementById('drop');
-    fi.addEventListener('change', () => out.textContent = [...fi.files].map(f => f.name).join(' · '));
-    ['dragenter','dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
-    ['dragleave','drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
-    drop.addEventListener('drop', ev => { fi.files = ev.dataTransfer.files; fi.dispatchEvent(new Event('change')); });
+(function () {
+    const form = document.getElementById('impForm'), fi = document.getElementById('fileIn'),
+          drop = document.getElementById('drop'), list = document.getElementById('dropFiles'),
+          erro = document.getElementById('impErro'), btn = document.getElementById('impBtn'), msg = document.getElementById('impMsg');
+    const kb = n => (n / 1024).toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + ' KB';
+    function mostrar() {
+        list.innerHTML = '';
+        [...fi.files].forEach(f => { const li = document.createElement('li'); li.textContent = '✓ ' + f.name + ' · ' + kb(f.size); list.appendChild(li); });
+        erro.hidden = fi.files.length > 0 || !erro.dataset.tentou;
+    }
+    fi.addEventListener('change', mostrar);
+    ['dragenter', 'dragover'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+    drop.addEventListener('drop', ev => {
+        const dt = new DataTransfer();
+        [...ev.dataTransfer.files].filter(f => f.name.toLowerCase().endsWith('.xlsx')).forEach(f => dt.items.add(f));
+        fi.files = dt.files; mostrar();
+    });
+    form.addEventListener('submit', ev => {
+        if (!fi.files.length) { ev.preventDefault(); erro.dataset.tentou = '1'; erro.hidden = false; return; }
+        btn.classList.add('loading'); btn.textContent = 'Importando…';
+        msg.textContent = 'Enviando e processando — pode levar até 1 minuto. Não feche a página.';
+    });
+})();
 </script>
 }
