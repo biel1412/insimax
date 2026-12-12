@@ -5,8 +5,8 @@
     const css = getComputedStyle(document.documentElement);
     const v = n => css.getPropertyValue(n).trim();
     const C = {
-        s1: v('--series-1') || '#257de0', s2: v('--series-2') || '#f47230', s3: v('--series-3') || '#00b894',
-        ink: v('--ink') || '#0f1b33', ink2: v('--ink-2') || '#64748b', grid: v('--grid') || '#eef1f6', surface: '#ffffff'
+        s1: v('--series-1') || '#e8590c', s2: v('--series-2') || '#257de0', s3: v('--series-3') || '#00b894',
+        ink: v('--ink') || '#1a1612', ink2: v('--ink-2') || '#6b6259', grid: v('--grid') || '#efeae3', surface: '#ffffff'
     };
     const nf = new Intl.NumberFormat('pt-BR');
 
@@ -16,7 +16,7 @@
     Chart.defaults.plugins.legend.display = false;
     Chart.defaults.animation.duration = 500;
     Object.assign(Chart.defaults.plugins.tooltip, {
-        backgroundColor: '#0f1b33', titleColor: '#fff', bodyColor: '#dbe4f3', padding: 10, cornerRadius: 8,
+        backgroundColor: '#1a1612', titleColor: '#fff', bodyColor: '#ece4da', padding: 10, cornerRadius: 8,
         titleFont: { weight: '700' }, bodyFont: { weight: '500' }, displayColors: true, boxPadding: 4,
         callbacks: { label: ctx => ` ${ctx.dataset.label ? ctx.dataset.label + ': ' : ''}${nf.format(ctx.parsed.y ?? ctx.parsed.x ?? ctx.parsed)}` }
     });
@@ -34,7 +34,7 @@
         const horizontal = opt.horizontal;
         new Chart(el, {
             type: 'bar',
-            data: { labels, datasets: [{ label: opt.label || 'Chamados', data, backgroundColor: opt.color || C.s1, hoverBackgroundColor: opt.hover || '#1b64be',
+            data: { labels, datasets: [{ label: opt.label || 'Chamados', data, backgroundColor: opt.color || C.s1, hoverBackgroundColor: opt.hover || '#c24a0a',
                 borderRadius: 4, borderSkipped: 'start', maxBarThickness: horizontal ? 18 : 34, categoryPercentage: 0.72, barPercentage: 0.9 }] },
             options: {
                 maintainAspectRatio: false, indexAxis: horizontal ? 'y' : 'x',
@@ -58,7 +58,7 @@
     if (dia) {
         const ctx = dia.getContext('2d');
         const g = ctx.createLinearGradient(0, 0, 0, 260);
-        g.addColorStop(0, 'rgba(37,125,224,.22)'); g.addColorStop(1, 'rgba(37,125,224,0)');
+        g.addColorStop(0, 'rgba(232,89,12,.20)'); g.addColorStop(1, 'rgba(232,89,12,0)');
         const vals = D.ChamadosDia.map(p => p.Valor);
         const media = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0;
         new Chart(dia, {
@@ -101,7 +101,7 @@
     if (sp && D.ChamadosDia.length > 1) {
         new Chart(sp, {
             type: 'line',
-            data: { labels: D.ChamadosDia.map(p => p.Rotulo), datasets: [{ data: D.ChamadosDia.map(p => p.Valor), borderColor: '#7cc0ff', borderWidth: 2, cubicInterpolationMode: 'monotone', pointRadius: 0, fill: false }] },
+            data: { labels: D.ChamadosDia.map(p => p.Rotulo), datasets: [{ data: D.ChamadosDia.map(p => p.Valor), borderColor: '#ff8a65', borderWidth: 2, cubicInterpolationMode: 'monotone', pointRadius: 0, fill: false }] },
             options: { maintainAspectRatio: false, events: [], scales: { x: { display: false }, y: { display: false, beginAtZero: true } }, plugins: { tooltip: { enabled: false } } }
         });
     }

@@ -23,10 +23,8 @@
 <div class="app">
     <aside class="sb" id="sb">
         <a class="brand" href="/">
-            <span class="brand-mark">
-                <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4aa3ff"/><stop offset="1" stop-color="#00b894"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#g)"/><path d="M9 22V10M15 22V14M21 22v-8l3-4" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
-            </span>
-            <span class="brand-txt"><b>Insi</b>MAX<small>Chamados e externos</small></span>
+            <span class="brand-mark">@Marca.Icone(32)</span>
+            <span class="brand-txt">insi<em>max</em><small>Chamados e externos</small></span>
         </a>
 
         <nav class="nav">
@@ -37,6 +35,7 @@
             {
                 <a class="@(path.StartsWith("/chamados/editar") ? "on" : "")" href="/Chamados/Editar">@Ic.I("plus") Registrar chamado</a>
             }
+            <a class="@Ativo("/relatorios")" href="/Relatorios">@Ic.I("file") Relatórios</a>
             <div class="nav-h">Qualidade</div>
             <a class="@(path.StartsWith("/desvios") && !path.Contains("editar") ? "on" : "")" href="/Desvios">@Ic.I("alert") Desvios</a>
             @if (escrita)

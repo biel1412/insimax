@@ -26,6 +26,7 @@ public static class Auditoria
         public const string UsuarioAlterado = "Usuário alterado";
         public const string SenhaAlterada = "Senha alterada";
         public const string ExclusaoMassa = "Exclusão em massa";
+        public const string Relatorio = "Relatório emitido";
     }
 
     public static async Task RegistrarAsync(HttpContext ctx, string acao, string entidade, string referencia = "", string detalhe = "", string? usuario = null)

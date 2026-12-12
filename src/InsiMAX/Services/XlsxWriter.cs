@@ -224,32 +224,32 @@ public class XlsxWriter
 
     private static string Esc(string s) => SecurityElement.Escape(s) ?? "";
 
-    // Paleta: marinho #0F1B33, azul #257DE0, azul claro #EAF2FC, zebra #F7F9FC, texto #1E293B
+    // Paleta: marinho #15120F, azul #E04A1F, azul claro #FDEDE6, zebra #FAF8F5, texto #1A1612
     private const string Styles = """
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="2"><numFmt numFmtId="164" formatCode="dd/mm/yyyy"/><numFmt numFmtId="165" formatCode="0.0%"/></numFmts>
 <fonts count="7">
-<font><sz val="10"/><color rgb="FF1E293B"/><name val="Calibri"/><family val="2"/></font>
+<font><sz val="10"/><color rgb="FF1A1612"/><name val="Calibri"/><family val="2"/></font>
 <font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font>
-<font><b/><sz val="18"/><color rgb="FF0F1B33"/><name val="Calibri"/><family val="2"/></font>
-<font><i/><sz val="10"/><color rgb="FF64748B"/><name val="Calibri"/><family val="2"/></font>
-<font><b/><sz val="20"/><color rgb="FF257DE0"/><name val="Calibri"/><family val="2"/></font>
-<font><b/><sz val="11"/><color rgb="FF0F1B33"/><name val="Calibri"/><family val="2"/></font>
-<font><sz val="9"/><color rgb="FF64748B"/><name val="Calibri"/><family val="2"/></font>
+<font><b/><sz val="18"/><color rgb="FF15120F"/><name val="Calibri"/><family val="2"/></font>
+<font><i/><sz val="10"/><color rgb="FF6B6259"/><name val="Calibri"/><family val="2"/></font>
+<font><b/><sz val="20"/><color rgb="FFE04A1F"/><name val="Calibri"/><family val="2"/></font>
+<font><b/><sz val="11"/><color rgb="FF15120F"/><name val="Calibri"/><family val="2"/></font>
+<font><sz val="9"/><color rgb="FF6B6259"/><name val="Calibri"/><family val="2"/></font>
 </fonts>
 <fills count="6">
 <fill><patternFill patternType="none"/></fill>
 <fill><patternFill patternType="gray125"/></fill>
-<fill><patternFill patternType="solid"><fgColor rgb="FF0F1B33"/><bgColor indexed="64"/></patternFill></fill>
-<fill><patternFill patternType="solid"><fgColor rgb="FFEAF2FC"/><bgColor indexed="64"/></patternFill></fill>
-<fill><patternFill patternType="solid"><fgColor rgb="FFF7F9FC"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FF15120F"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFDEDE6"/><bgColor indexed="64"/></patternFill></fill>
+<fill><patternFill patternType="solid"><fgColor rgb="FFFAF8F5"/><bgColor indexed="64"/></patternFill></fill>
 <fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/><bgColor indexed="64"/></patternFill></fill>
 </fills>
 <borders count="3">
 <border><left/><right/><top/><bottom/><diagonal/></border>
-<border><left/><right/><top/><bottom style="thin"><color rgb="FFE2E8F0"/></bottom><diagonal/></border>
-<border><left/><right/><top/><bottom style="medium"><color rgb="FF257DE0"/></bottom><diagonal/></border>
+<border><left/><right/><top/><bottom style="thin"><color rgb="FFE8E2D9"/></bottom><diagonal/></border>
+<border><left/><right/><top/><bottom style="medium"><color rgb="FFE04A1F"/></bottom><diagonal/></border>
 </borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
 <cellXfs count="14">

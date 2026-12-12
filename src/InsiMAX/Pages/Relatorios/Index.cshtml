@@ -1,0 +1,129 @@
+@page
+@model InsiMAX.Pages.Relatorios.IndexModel
+@{
+    ViewData["Title"] = "Relatórios";
+    ViewData["Kicker"] = "Inteligência";
+    var r = Model.R;
+    var d = r.D;
+    double S(double a, double b) => b <= 0 ? 0 : a / b;
+}
+@section Acoes {
+    <div class="split">
+        <button class="btn" type="button" id="btnPdf">@Ic.I("file") Baixar PDF</button>
+        <button class="btn" type="button" id="btnPpt">@Ic.I("layers") Baixar PowerPoint</button>
+    </div>
+    <button class="btn primary" type="button" id="btnEnviar">@Ic.I("arrow") Encaminhar</button>
+}
+
+<div class="rel-grid">
+    <aside class="card pad rel-cfg">
+        <form method="get" id="relForm">
+            <h3>@Ic.I("file") Tipo de relatório</h3>
+            <div class="rel-tipos">
+                @foreach (var t in RelatorioService.Tipos)
+                {
+                    <label class="rel-tipo"><input type="radio" name="Tipo" value="@t.Id" checked="@(Model.Tipo == t.Id)" onchange="this.form.submit()" /><span><b>@t.Nome</b><small>@t.Descricao</small></span></label>
+                }
+            </div>
+            <h3>@Ic.I("calendar") Período</h3>
+            <div class="rel-periodos">
+                @foreach (var (v, n) in new[] { ("mes", "Este mês"), ("mesant", "Mês anterior"), ("tri", "Último trimestre"), ("ano", "Ano atual"), ("12m", "Últimos 12 meses") })
+                {
+                    <a class="@(Model.Periodo == v ? "on" : "")" href="?Tipo=@Model.Tipo&Periodo=@v&Operador=@Model.Operador&Fluxo=@Model.Fluxo">@n</a>
+                }
+            </div>
+            <div class="row">
+                <label class="fld"><span>De</span><input type="date" name="De" value="@Model.De?.ToString("yyyy-MM-dd")" /></label>
+                <label class="fld"><span>Até</span><input type="date" name="Ate" value="@Model.Ate?.ToString("yyyy-MM-dd")" /></label>
+            </div>
+            <label class="fld"><span>Operador</span>
+                <select name="Operador"><option value="">Toda a equipe</option>@foreach (var o in Model.Operadores) { <option value="@o" selected="@(o == Model.Operador)">@o</option> }</select></label>
+            <label class="fld"><span>Tipo de fluxo</span>
+                <select name="Fluxo"><option value="">Todos</option>@foreach (var o in Catalogos.TiposFluxo) { <option value="@o" selected="@(o == Model.Fluxo)">@o</option> }</select></label>
+            <button class="btn primary block" type="submit">Atualizar prévia</button>
+        </form>
+        <div class="tip">
+            <b>Como encaminhar</b>
+            <p>Baixe em <b>PDF</b> para leitura e envio por e-mail, ou em <b>PowerPoint</b> para apresentar em reunião — os gráficos do PPT são editáveis. <b>Encaminhar</b> abre o compartilhamento do seu computador (Teams, e-mail, WhatsApp) com o PDF anexado, quando o navegador permite.</p>
+        </div>
+    </aside>
+
+    <article class="rel-doc" id="relDoc">
+        <header class="rel-cover">
+            <div class="rel-brand">@Marca.Icone(34)<span class="brand-txt">insi<em>max</em></span></div>
+            <span class="rel-kicker">Relatório · @r.Periodo</span>
+            <h2>@r.Titulo</h2>
+            <p>@r.Filtros · gerado em @r.GeradoEm por @r.GeradoPor</p>
+        </header>
+
+        <section class="rel-kpis">
+            @if (r.MostrarChamados)
+            {
+                <div><span>Chamados</span><b>@Formatos.Numero(d.Chamados)</b><small>@(d.ChamadosAnterior > 0 ? (d.Variacao(d.Chamados, d.ChamadosAnterior) >= 0 ? "▲ " : "▼ ") + Formatos.Pct(Math.Abs(d.Variacao(d.Chamados, d.ChamadosAnterior))) + " vs. anterior" : "sem período anterior")</small></div>
+                <div><span>Média por dia útil</span><b>@d.MediaDiaUtil.ToString("0.0")</b><small>@d.Operadores operadores</small></div>
+                <div><span>Com desvio</span><b>@Formatos.Pct(S(d.ChamadosComDesvio, d.Chamados))</b><small>@Formatos.Numero(d.ChamadosComDesvio) chamados</small></div>
+            }
+            @if (r.MostrarQualidade)
+            {
+                <div><span>Desvios válidos</span><b>@Formatos.Numero(d.Desvios)</b><small>@d.DesviosDesconsiderados desconsiderados</small></div>
+                <div><span>Reprovação incorreta</span><b>@Formatos.Pct(S(d.Reprovacoes, d.Desvios))</b><small>@Formatos.Numero(d.Reprovacoes) desvios</small></div>
+                <div><span>Aprovação incorreta</span><b>@Formatos.Pct(S(d.Aprovacoes, d.Desvios))</b><small>@Formatos.Numero(d.Aprovacoes) desvios</small></div>
+            }
+        </section>
+
+        <section class="rel-sec">
+            <h3><span class="n">01</span> O que os dados mostram</h3>
+            <ol class="rel-insights">@foreach (var i in r.Insights) { <li>@i</li> }</ol>
+        </section>
+
+        <section class="rel-sec rel-alert">
+            <h3><span class="n">02</span> Pontos de atenção</h3>
+            <ul>@foreach (var a in r.Atencao) { <li>@a</li> }</ul>
+        </section>
+
+        @if (r.MostrarChamados)
+        {
+            <section class="rel-sec">
+                <h3><span class="n">03</span> Chamados</h3>
+                <div class="rel-charts">
+                    <figure><figcaption>Volume mensal</figcaption><div class="rel-chart"><canvas id="rMes"></canvas></div></figure>
+                    <figure><figcaption>Por tipo de fluxo</figcaption><div class="rel-chart"><canvas id="rFluxo"></canvas></div></figure>
+                    <figure><figcaption>Principais anotações</figcaption><div class="rel-chart"><canvas id="rCat"></canvas></div></figure>
+                    <figure><figcaption>Volume semanal</figcaption><div class="rel-chart"><canvas id="rSem"></canvas></div></figure>
+                </div>
+                <table class="rel-tbl">
+                    <thead><tr><th>Operador</th><th class="num">Chamados</th><th class="num">% do total</th><th class="num">Dias ativos</th><th class="num">Desvios apontados</th></tr></thead>
+                    <tbody>@foreach (var o in d.Operacao.Take(12)) { <tr><td>@o.Nome</td><td class="num">@Formatos.Numero(o.Total)</td><td class="num">@Formatos.Pct(S(o.Total, d.Chamados))</td><td class="num">@o.B</td><td class="num">@o.A</td></tr> }</tbody>
+                </table>
+            </section>
+        }
+
+        @if (r.MostrarQualidade)
+        {
+            <section class="rel-sec">
+                <h3><span class="n">@(r.MostrarChamados ? "04" : "03")</span> Qualidade</h3>
+                <div class="rel-charts">
+                    <figure class="wide"><figcaption>Desvios por mês <span class="rel-leg"><i class="s1"></i>Reprovação incorreta <i class="s2"></i>Aprovação incorreta</span></figcaption><div class="rel-chart"><canvas id="rDesv"></canvas></div></figure>
+                    <figure><figcaption>Por tipo de autorização</figcaption><div class="rel-chart"><canvas id="rAut"></canvas></div></figure>
+                    <figure><figcaption>Por coordenação</figcaption><div class="rel-chart"><canvas id="rCoord"></canvas></div></figure>
+                </div>
+                <table class="rel-tbl">
+                    <thead><tr><th>Colaborador</th><th>Liderança</th><th class="num">Desvios</th><th class="num">Reprov.</th><th class="num">Aprov.</th></tr></thead>
+                    <tbody>@foreach (var c in d.TopColaboradores) { <tr><td>@c.Nome</td><td>@c.Detalhe</td><td class="num">@c.Total</td><td class="num">@c.A</td><td class="num">@c.B</td></tr> }</tbody>
+                </table>
+            </section>
+        }
+        <footer class="rel-foot">InsiMAX · Plataforma operacional de chamados e externos</footer>
+    </article>
+</div>
+
+<form id="audForm" method="post" asp-page-handler="Registrar" hidden></form>
+
+@section Scripts {
+<script src="~/lib/chart.umd.min.js"></script>
+<script src="~/lib/pdfmake.min.js"></script>
+<script src="~/lib/vfs_fonts.js"></script>
+<script src="~/lib/pptxgen.bundle.js"></script>
+<script>window.REL = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(r));</script>
+<script src="~/js/relatorio.js" asp-append-version="true"></script>
+}

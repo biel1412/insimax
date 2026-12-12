@@ -1,4 +1,6 @@
-# InsiMAX — Plataforma operacional de chamados e externos
+# insimax — Plataforma operacional de chamados e externos
+
+<img src="src/InsiMAX/wwwroot/img/insimax-simbolo.svg" width="56" alt="Símbolo InsiMAX" />
 
 Aplicação web em **C# / ASP.NET Core 8 (Razor Pages)** para registrar chamados, acompanhar desvios de inspeção, exportar tudo para Excel de forma organizada e visualizar a operação num dashboard.
 
@@ -12,6 +14,8 @@ Aplicação web em **C# / ASP.NET Core 8 (Razor Pages)** para registrar chamados
 | **Equipes** | Estrutura dos times (aba *Times* da planilha), com desligamento/reativação. |
 | **Importar colaboradores** | Lista de colaboradores avaliados (planilha, CSV ou texto colado), com modelo para download. Chamados e desvios são registrados direto no sistema. |
 | **Exportar Excel** | Arquivo com aba **Resumo** (indicadores e tabelas), aba com a base completa (filtro automático e cabeçalho congelado) e **uma aba por mês**, no mesmo formato da planilha original. |
+| **Relatórios** | Visão geral, Chamados ou Qualidade por período: indicadores, leitura automática dos dados (“o que os dados mostram”), pontos de atenção, gráficos e tabelas. Baixa em **PDF** ou **PowerPoint** (gráficos editáveis) e encaminha por compartilhamento, e-mail ou resumo copiado. |
+| **Configurações** | Só admin: auditoria de atividades, uso de armazenamento e exclusão de dados. |
 | **Usuários** | Perfis *Admin*, *Operador* (registra/edita) e *Leitura* (consulta e exporta). |
 
 ## Publicar no Render + Neon

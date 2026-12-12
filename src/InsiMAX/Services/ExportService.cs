@@ -6,8 +6,8 @@ namespace InsiMAX.Services;
 /// <summary>Monta os arquivos Excel organizados: Resumo + base completa + uma aba por mês.</summary>
 public static class ExportService
 {
-    private const string Azul = "257DE0";
-    private const string Marinho = "0F1B33";
+    private const string Azul = "E04A1F";
+    private const string Marinho = "15120F";
 
     public static byte[] Chamados(IReadOnlyList<Chamado> itens, string filtro, string usuario)
     {

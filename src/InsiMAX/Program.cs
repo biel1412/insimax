@@ -36,6 +36,7 @@ builder.Services.AddSingleton(store);
 builder.Services.AddSingleton<ImportService>();
 builder.Services.AddSingleton<ColaboradoresImport>();
 builder.Services.AddSingleton<DashboardService>();
+builder.Services.AddSingleton<RelatorioService>();
 
 // Chaves de criptografia dos cookies guardadas no próprio banco (login não cai a cada deploy)
 builder.Services.AddDataProtection().SetApplicationName("InsiMAX");
