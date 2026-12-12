@@ -2,12 +2,12 @@ using InsiMAX.Data;
 using InsiMAX.Services;
 using Microsoft.AspNetCore.Mvc;
 
-namespace InsiMAX.Pages.Manutencao;
+namespace InsiMAX.Pages.Configuracoes;
 
-public class IndexModel : PaginaBase
+public class ExclusaoModel : PaginaBase
 {
     private readonly IDataStore _db;
-    public IndexModel(IDataStore db) => _db = db;
+    public ExclusaoModel(IDataStore db) => _db = db;
 
     [BindProperty(SupportsGet = true)] public string Tipo { get; set; } = "chamados";   // chamados | desvios | ambos
     [BindProperty(SupportsGet = true)] public string Modo { get; set; } = "antes";      // antes | periodo | tudo
@@ -78,6 +78,8 @@ public class IndexModel : PaginaBase
         var (de, ate) = Intervalo();
         var nc = Tipo is "chamados" or "ambos" ? await _db.ExcluirChamadosPeriodoAsync(de, ate) : 0;
         var nd = Tipo is "desvios" or "ambos" ? await _db.ExcluirDesviosPeriodoAsync(de, ate) : 0;
+        await Auditar(Auditoria.Acoes.ExclusaoMassa, Tipo == "ambos" ? "Chamado/Desvio" : Tipo == "desvios" ? "Desvio" : "Chamado",
+            $"{nc} chamados, {nd} desvios", Modo switch { "tudo" => "Todos os registros", "periodo" => $"Período {De:dd/MM/yyyy} a {Ate:dd/MM/yyyy}", _ => $"Anteriores a {Antes:dd/MM/yyyy}" });
         Console.WriteLine($"[InsiMAX] {UsuarioAtual} apagou {nc} chamados e {nd} desvios ({Modo} {de:yyyy-MM-dd}..{ate:yyyy-MM-dd})");
         Avisar($"Apagados {Formatos.Numero(nc)} chamados e {Formatos.Numero(nd)} desvios.");
         return RedirectToPage();

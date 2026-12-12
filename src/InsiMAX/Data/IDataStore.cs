@@ -35,6 +35,14 @@ public interface IDataStore
     Task<int> SalvarUsuarioAsync(Usuario u);
     Task ExcluirUsuarioAsync(int id);
 
+    // Auditoria
+    Task RegistrarAuditoriaAsync(AuditoriaEvento e);
+    Task<(List<AuditoriaEvento> Itens, int Total)> ConsultarAuditoriaAsync(FiltroAuditoria f, int skip, int take);
+    Task<(List<string> Usuarios, List<string> Acoes)> OpcoesAuditoriaAsync();
+
+    // Armazenamento
+    Task<InfoArmazenamento> ObterArmazenamentoAsync();
+
     // Chaves de proteção de dados (cookies de login sobrevivem a reinícios)
     IReadOnlyList<string> ListarChavesProtecao();
     void SalvarChaveProtecao(string nome, string xml);

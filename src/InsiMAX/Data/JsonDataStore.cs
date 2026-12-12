@@ -16,6 +16,7 @@ public class JsonDataStore : IDataStore
         public List<MembroTime> Time { get; set; } = new();
         public List<Usuario> Usuarios { get; set; } = new();
         public Dictionary<string, string> Chaves { get; set; } = new();
+        public List<AuditoriaEvento> Auditoria { get; set; } = new();
     }
 
     private readonly string _path;
@@ -219,6 +220,57 @@ public class JsonDataStore : IDataStore
     {
         lock (_lock) { _db.Usuarios.RemoveAll(x => x.Id == id); Persist(); }
         return Task.CompletedTask;
+    }
+
+    // ---------- Auditoria
+    public Task RegistrarAuditoriaAsync(AuditoriaEvento e)
+    {
+        lock (_lock)
+        {
+            e.Id = _db.Auditoria.Count == 0 ? 1 : _db.Auditoria.Max(x => x.Id) + 1;
+            _db.Auditoria.Add(Clone(e));
+            Persist();
+        }
+        return Task.CompletedTask;
+    }
+
+    public Task<(List<AuditoriaEvento> Itens, int Total)> ConsultarAuditoriaAsync(FiltroAuditoria f, int skip, int take)
+    {
+        lock (_lock)
+        {
+            var q = _db.Auditoria.Where(f.Combina).OrderByDescending(e => e.Quando).ThenByDescending(e => e.Id).ToList();
+            return Task.FromResult((q.Skip(skip).Take(take).Select(Clone).ToList(), q.Count));
+        }
+    }
+
+    public Task<(List<string> Usuarios, List<string> Acoes)> OpcoesAuditoriaAsync()
+    {
+        lock (_lock)
+            return Task.FromResult((_db.Auditoria.Select(e => e.Usuario).Where(u => u.Length > 0).Distinct().Order().ToList(),
+                                    _db.Auditoria.Select(e => e.Acao).Distinct().Order().ToList()));
+    }
+
+    // ---------- Armazenamento
+    public Task<InfoArmazenamento> ObterArmazenamentoAsync()
+    {
+        lock (_lock)
+        {
+            long Tam<T>(List<T> l) => JsonSerializer.SerializeToUtf8Bytes(l, Opts).LongLength;
+            var info = new InfoArmazenamento
+            {
+                Provedor = "Arquivo local (JSON)",
+                BytesTotal = File.Exists(_path) ? new FileInfo(_path).Length : 0,
+                Tabelas =
+                {
+                    new("chamados", "Chamados", _db.Chamados.Count, Tam(_db.Chamados)),
+                    new("desvios", "Desvios", _db.Desvios.Count, Tam(_db.Desvios)),
+                    new("auditoria", "Auditoria", _db.Auditoria.Count, Tam(_db.Auditoria)),
+                    new("time_membros", "Colaboradores", _db.Time.Count, Tam(_db.Time)),
+                    new("usuarios", "Usuários", _db.Usuarios.Count, Tam(_db.Usuarios)),
+                }
+            };
+            return Task.FromResult(info);
+        }
     }
 
     // ---------- Data protection

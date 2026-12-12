@@ -1,0 +1,9 @@
+@{
+    var aba = ViewData["Aba"] as string ?? "";
+    string On(string a) => aba == a ? "on" : "";
+}
+<nav class="tabs" aria-label="Configurações">
+    <a class="@On("auditoria")" href="/Configuracoes/Auditoria">@Ic.I("clock", 16) Auditoria</a>
+    <a class="@On("armazenamento")" href="/Configuracoes/Armazenamento">@Ic.I("layers", 16) Armazenamento</a>
+    <a class="@On("exclusao")" href="/Configuracoes/Exclusao">@Ic.I("trash", 16) Exclusão de dados</a>
+</nav>

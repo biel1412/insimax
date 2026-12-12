@@ -125,3 +125,56 @@ public static class Catalogos
     public static readonly string[] MesesCurtos =
         { "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez" };
 }
+
+/// <summary>Evento do histórico de atividades (auditoria).</summary>
+public class AuditoriaEvento
+{
+    public long Id { get; set; }
+    public DateTime Quando { get; set; } = DateTime.UtcNow;
+    public string Usuario { get; set; } = "";
+    public string Acao { get; set; } = "";
+    public string Entidade { get; set; } = "";
+    public string Referencia { get; set; } = "";
+    public string Detalhe { get; set; } = "";
+    public string Ip { get; set; } = "";
+}
+
+public class FiltroAuditoria
+{
+    public DateTime? De { get; set; }
+    public DateTime? Ate { get; set; }
+    public string? Usuario { get; set; }
+    public string? Acao { get; set; }
+    public string? Busca { get; set; }
+
+    /// <summary>Início (UTC, inclusivo) e fim (UTC, exclusivo) a partir das datas locais.</summary>
+    public (DateTime? ini, DateTime? fim) IntervaloUtc() =>
+        (De is null ? null : DateTime.SpecifyKind(De.Value.Date, DateTimeKind.Local).ToUniversalTime(),
+         Ate is null ? null : DateTime.SpecifyKind(Ate.Value.Date.AddDays(1), DateTimeKind.Local).ToUniversalTime());
+
+    public bool Combina(AuditoriaEvento e)
+    {
+        var (ini, fim) = IntervaloUtc();
+        var q = e.Quando.Kind == DateTimeKind.Utc ? e.Quando : DateTime.SpecifyKind(e.Quando, DateTimeKind.Utc);
+        if (ini is not null && q < ini) return false;
+        if (fim is not null && q >= fim) return false;
+        if (!string.IsNullOrWhiteSpace(Usuario) && !e.Usuario.Equals(Usuario, StringComparison.OrdinalIgnoreCase)) return false;
+        if (!string.IsNullOrWhiteSpace(Acao) && e.Acao != Acao) return false;
+        if (!string.IsNullOrWhiteSpace(Busca))
+        {
+            var b = Busca.Trim();
+            if (!(e.Detalhe.Contains(b, StringComparison.OrdinalIgnoreCase) || e.Referencia.Contains(b, StringComparison.OrdinalIgnoreCase)
+                  || e.Entidade.Contains(b, StringComparison.OrdinalIgnoreCase) || e.Usuario.Contains(b, StringComparison.OrdinalIgnoreCase))) return false;
+        }
+        return true;
+    }
+}
+
+public record TabelaArmazenamento(string Nome, string Rotulo, long Registros, long Bytes);
+
+public class InfoArmazenamento
+{
+    public string Provedor { get; set; } = "";
+    public long BytesTotal { get; set; }
+    public List<TabelaArmazenamento> Tabelas { get; set; } = new();
+}

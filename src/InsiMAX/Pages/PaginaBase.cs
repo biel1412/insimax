@@ -1,4 +1,5 @@
 using InsiMAX.Models;
+using InsiMAX.Services;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace InsiMAX.Pages;
@@ -7,6 +8,10 @@ public abstract class PaginaBase : PageModel
 {
     public string UsuarioAtual => User.Identity?.Name ?? "";
     public bool PodeEditar => User.IsInRole(Perfis.Admin) || User.IsInRole(Perfis.Operador);
+    public bool EhAdmin => User.IsInRole(Perfis.Admin);
+
+    protected Task Auditar(string acao, string entidade, string referencia = "", string detalhe = "") =>
+        Auditoria.RegistrarAsync(HttpContext, acao, entidade, referencia, detalhe);
 
     protected void Avisar(string msg, bool erro = false)
     {

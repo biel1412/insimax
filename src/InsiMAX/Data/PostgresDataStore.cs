@@ -80,6 +80,18 @@ public class PostgresDataStore : IDataStore
             ativo BOOLEAN NOT NULL DEFAULT true
         );
 
+        CREATE TABLE IF NOT EXISTS auditoria (
+            id BIGSERIAL PRIMARY KEY,
+            quando TIMESTAMPTZ NOT NULL DEFAULT now(),
+            usuario TEXT NOT NULL DEFAULT '',
+            acao TEXT NOT NULL DEFAULT '',
+            entidade TEXT NOT NULL DEFAULT '',
+            referencia TEXT NOT NULL DEFAULT '',
+            detalhe TEXT NOT NULL DEFAULT '',
+            ip TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS ix_auditoria_quando ON auditoria (quando DESC);
+
         CREATE TABLE IF NOT EXISTS dp_keys (
             nome TEXT PRIMARY KEY,
             xml TEXT NOT NULL
@@ -423,6 +435,92 @@ public class PostgresDataStore : IDataStore
     }
 
     public Task ExcluirUsuarioAsync(int id) => Exec("DELETE FROM usuarios WHERE id=@id", c => P(c, "id", id));
+
+    // ---------------------------------------------------------------- auditoria
+    public Task RegistrarAuditoriaAsync(AuditoriaEvento e) =>
+        Exec("INSERT INTO auditoria (quando, usuario, acao, entidade, referencia, detalhe, ip) VALUES (@q, @u, @a, @e, @r, @d, @ip)", c =>
+        {
+            P(c, "q", e.Quando); P(c, "u", e.Usuario ?? ""); P(c, "a", e.Acao ?? ""); P(c, "e", e.Entidade ?? "");
+            P(c, "r", e.Referencia ?? ""); P(c, "d", e.Detalhe ?? ""); P(c, "ip", e.Ip ?? "");
+        });
+
+    private static string WhereAuditoria(FiltroAuditoria f, DbCommand cmd)
+    {
+        var w = new List<string>();
+        var (ini, fim) = f.IntervaloUtc();
+        if (ini is not null) { w.Add("quando >= @ini"); P(cmd, "ini", ini.Value); }
+        if (fim is not null) { w.Add("quando < @fim"); P(cmd, "fim", fim.Value); }
+        if (!string.IsNullOrWhiteSpace(f.Usuario)) { w.Add("lower(usuario) = lower(@usr)"); P(cmd, "usr", f.Usuario.Trim()); }
+        if (!string.IsNullOrWhiteSpace(f.Acao)) { w.Add("acao = @acao"); P(cmd, "acao", f.Acao); }
+        if (!string.IsNullOrWhiteSpace(f.Busca))
+        {
+            w.Add("(detalhe ILIKE @b OR referencia ILIKE @b OR entidade ILIKE @b OR usuario ILIKE @b)");
+            P(cmd, "b", "%" + f.Busca.Trim().Replace("%", "").Replace("_", "\\_") + "%");
+        }
+        return w.Count == 0 ? "" : " WHERE " + string.Join(" AND ", w);
+    }
+
+    public async Task<(List<AuditoriaEvento> Itens, int Total)> ConsultarAuditoriaAsync(FiltroAuditoria f, int skip, int take)
+    {
+        await using var cn = await Open();
+        int total;
+        await using (var c1 = cn.CreateCommand())
+        {
+            c1.CommandText = "SELECT count(*) FROM auditoria" + WhereAuditoria(f, c1);
+            total = Convert.ToInt32(await c1.ExecuteScalarAsync());
+        }
+        var itens = new List<AuditoriaEvento>();
+        if (take > 0)
+        {
+            await using var c2 = cn.CreateCommand();
+            c2.CommandText = "SELECT id, quando, usuario, acao, entidade, referencia, detalhe, ip FROM auditoria" + WhereAuditoria(f, c2) +
+                             " ORDER BY quando DESC, id DESC OFFSET @skip LIMIT @take";
+            P(c2, "skip", skip); P(c2, "take", take);
+            await using var r = await c2.ExecuteReaderAsync();
+            while (await r.ReadAsync())
+                itens.Add(new AuditoriaEvento
+                {
+                    Id = r.GetInt64(0), Quando = r.GetDateTime(1), Usuario = r.GetString(2), Acao = r.GetString(3),
+                    Entidade = r.GetString(4), Referencia = r.GetString(5), Detalhe = r.GetString(6), Ip = r.GetString(7)
+                });
+        }
+        return (itens, total);
+    }
+
+    public async Task<(List<string> Usuarios, List<string> Acoes)> OpcoesAuditoriaAsync() =>
+        (await Query("SELECT DISTINCT usuario FROM auditoria WHERE usuario <> '' ORDER BY 1", r => r.GetString(0)),
+         await Query("SELECT DISTINCT acao FROM auditoria ORDER BY 1", r => r.GetString(0)));
+
+    // ---------------------------------------------------------------- armazenamento
+    public async Task<InfoArmazenamento> ObterArmazenamentoAsync()
+    {
+        var tabelas = new (string nome, string rotulo)[]
+        {
+            ("chamados", "Chamados"), ("desvios", "Desvios"), ("auditoria", "Auditoria"),
+            ("time_membros", "Colaboradores"), ("usuarios", "Usuários"), ("dp_keys", "Chaves de login")
+        };
+        var info = new InfoArmazenamento { Provedor = "PostgreSQL" };
+        await using var cn = await Open();
+        await using (var c = cn.CreateCommand())
+        {
+            c.CommandText = "SELECT pg_database_size(current_database()), version()";
+            await using var r = await c.ExecuteReaderAsync();
+            if (await r.ReadAsync())
+            {
+                info.BytesTotal = r.GetInt64(0);
+                var v = r.GetString(1);
+                info.Provedor = "PostgreSQL " + v.Split(' ').ElementAtOrDefault(1);
+            }
+        }
+        foreach (var (nome, rotulo) in tabelas)
+        {
+            await using var c = cn.CreateCommand();
+            c.CommandText = $"SELECT (SELECT count(*) FROM {nome}), pg_total_relation_size('{nome}')";
+            await using var r = await c.ExecuteReaderAsync();
+            if (await r.ReadAsync()) info.Tabelas.Add(new TabelaArmazenamento(nome, rotulo, r.GetInt64(0), r.GetInt64(1)));
+        }
+        return info;
+    }
 
     // ---------------------------------------------------------------- data protection keys
     public IReadOnlyList<string> ListarChavesProtecao() =>

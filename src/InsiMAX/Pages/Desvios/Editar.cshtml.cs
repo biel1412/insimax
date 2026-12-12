@@ -73,18 +73,25 @@ public class EditarModel : PaginaBase
 
         // Colaborador novo digitado no desvio entra automaticamente em Equipes
         if (membro is null)
+        {
             await _db.SalvarMembroAsync(new MembroTime { Colaborador = d.Colaborador, Inspetor = d.InspetorTime, Lideranca = d.Lideranca, Coordenacao = d.Coordenacao });
+            await Auditar(Auditoria.Acoes.EquipeAlterada, "Equipe", d.Colaborador, "Adicionado automaticamente ao registrar desvio");
+        }
 
+        Desvio? anterior = null;
         if (d.Id == 0) { d.CriadoEm = DateTime.UtcNow; d.CriadoPor = UsuarioAtual; }
         else
         {
             var antigo = await _db.ObterDesvioAsync(d.Id);
             if (antigo is null) return NotFound();
+            anterior = antigo;
             d.CriadoEm = antigo.CriadoEm; d.CriadoPor = antigo.CriadoPor;
         }
         d.ChaveImportacao = ChavesDuplicidade.Desvio(d);
         var novo = d.Id == 0;
         await _db.SalvarDesvioAsync(d);
+        if (novo) await Auditar(Auditoria.Acoes.DesvioCriado, "Desvio", d.Colaborador, Auditoria.Juntar(d.DataInspecao, d.TipoErro, d.TipoAutorizacao, d.Descricao));
+        else await Auditar(Auditoria.Acoes.DesvioEditado, "Desvio", d.Colaborador, Auditoria.Diferencas(anterior!, d));
         Avisar(novo ? $"Desvio de {d.Colaborador} registrado." : "Desvio atualizado.");
         return acao == "novo" ? RedirectToPage() : RedirectToPage("Index");
     }

@@ -48,13 +48,17 @@ public class IndexModel : PaginaBase
     {
         var lista = await Filtrar(f);
         var bytes = ExportService.Desvios(lista, f.Descricao(), UsuarioAtual);
+        await Auditar(Auditoria.Acoes.Exportacao, "Desvio", $"{lista.Count} desvios", f.Descricao());
         return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"InsiMAX_Desvios_{f.De:yyyyMMdd}-{f.Ate:yyyyMMdd}.xlsx");
     }
 
     public async Task<IActionResult> OnPostExcluirAsync(int id)
     {
-        if (!PodeEditar) return Forbid();
+        if (!EhAdmin) return Forbid();
+        var d = await _db.ObterDesvioAsync(id);
+        if (d is null) return RedirectToPage(new { });
         await _db.ExcluirDesvioAsync(id);
+        await Auditar(Auditoria.Acoes.DesvioExcluido, "Desvio", d.Colaborador, Auditoria.Juntar(d.DataInspecao, d.TipoErro, d.TipoAutorizacao, d.CpfCnpj, d.Descricao));
         Avisar("Desvio excluído.");
         return RedirectToPage(new { });
     }

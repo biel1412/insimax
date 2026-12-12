@@ -1,0 +1,65 @@
+@page
+@model InsiMAX.Pages.Configuracoes.AuditoriaModel
+@{
+    ViewData["Title"] = "Configurações";
+    ViewData["Kicker"] = "Administração";
+    ViewData["Aba"] = "auditoria";
+    var f = Model.F;
+    var rota = Model.Rota();
+    var exp = rota.Where(kv => kv.Value != null).ToDictionary(kv => kv.Key, kv => kv.Value!);
+}
+@section Acoes {
+    <a class="btn ghost" asp-page-handler="Exportar" asp-all-route-data="exp">@Ic.I("download") Exportar Excel</a>
+}
+<partial name="_AbasConfig" />
+
+<div class="strip">
+    <div class="strip-i"><span>Eventos hoje</span><b>@Formatos.Numero(Model.Hoje)</b></div>
+    <div class="strip-i"><span>Usuários ativos hoje</span><b>@Formatos.Numero(Model.UsuariosHoje)</b></div>
+    <div class="strip-i"><span>Exclusões (30 dias)</span><b>@Formatos.Numero(Model.Exclusoes30)</b></div>
+    <div class="strip-i"><span>Logins recusados (7 dias)</span><b>@Formatos.Numero(Model.LoginsRecusados7)</b></div>
+</div>
+
+<form method="get" class="card filters">
+    <label class="fld sm"><span>De</span><input type="date" name="De" value="@f.De?.ToString("yyyy-MM-dd")" /></label>
+    <label class="fld sm"><span>Até</span><input type="date" name="Ate" value="@f.Ate?.ToString("yyyy-MM-dd")" /></label>
+    <label class="fld sm"><span>Usuário</span>
+        <select name="Usuario"><option value="">Todos</option>@foreach (var u in Model.Usuarios) { <option value="@u" selected="@(u == f.Usuario)">@u</option> }</select></label>
+    <label class="fld sm"><span>Ação</span>
+        <select name="Acao"><option value="">Todas</option>@foreach (var a in Model.Acoes) { <option value="@a" selected="@(a == f.Acao)">@a</option> }</select></label>
+    <label class="fld grow"><span>Buscar</span><span class="inp-ic">@Ic.I("search", 16)<input name="Busca" value="@f.Busca" placeholder="ID do chamado, colaborador, detalhe…" /></span></label>
+    <div class="filters-btns">
+        <button class="btn primary" type="submit">@Ic.I("filter", 16) Filtrar</button>
+        <a class="btn ghost" href="/Configuracoes/Auditoria">Limpar</a>
+    </div>
+</form>
+
+<div class="card table-card">
+    @if (Model.Itens.Count == 0)
+    {
+        <div class="empty">@Ic.I("clock", 36)<h3>Nenhuma atividade no período</h3><p class="muted">As ações feitas na plataforma aparecem aqui: logins, registros, edições, exclusões, exportações e importações.</p></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+        <table class="tbl audit">
+            <thead><tr><th>Data/hora</th><th>Usuário</th><th>Ação</th><th>Referência</th><th>Detalhe</th><th>IP</th></tr></thead>
+            <tbody>
+            @foreach (var e in Model.Itens)
+            {
+                var local = e.Quando.ToLocalTime();
+                <tr>
+                    <td class="nowrap"><b>@local.ToString("dd/MM/yyyy")</b> <span class="muted mono">@local.ToString("HH:mm:ss")</span></td>
+                    <td><span class="person"><span class="avatar xs">@Formatos.Iniciais(e.Usuario)</span>@(e.Usuario.Length == 0 ? "—" : e.Usuario)</span></td>
+                    <td class="nowrap"><span class="ev @InsiMAX.Pages.Configuracoes.AuditoriaModel.Classe(e.Acao)">@e.Acao</span></td>
+                    <td class="mono nowrap">@e.Referencia</td>
+                    <td class="desc"><span class="clamp" title="@e.Detalhe">@e.Detalhe</span></td>
+                    <td class="mono muted small nowrap">@e.Ip</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        </div>
+        <partial name="_Paginacao" model="(Model.Pagina, Model.Paginas, rota, Model.Total)" />
+    }
+</div>

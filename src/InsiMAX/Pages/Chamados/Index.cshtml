@@ -93,6 +93,9 @@
                         @if (Model.PodeEditar)
                         {
                             <a href="/Chamados/Editar?id=@c.Id" title="Editar">@Ic.I("edit", 16)</a>
+                        }
+                        @if (Model.EhAdmin)
+                        {
                             <form method="post" asp-page-handler="Excluir" asp-route-id="@c.Id" onsubmit="return confirm('Excluir o chamado @c.Protocolo?')">
                                 <button type="submit" title="Excluir">@Ic.I("trash", 16)</button>
                             </form>

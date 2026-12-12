@@ -85,6 +85,7 @@ public class EditarModel : PaginaBase
             return Page();
         }
 
+        Chamado? anterior = null;
         if (c.Id == 0)
         {
             c.CriadoEm = DateTime.UtcNow;
@@ -94,6 +95,7 @@ public class EditarModel : PaginaBase
         {
             var antigo = await _db.ObterChamadoAsync(c.Id);
             if (antigo is null) return NotFound();
+            anterior = antigo;
             c.CriadoEm = antigo.CriadoEm;
             c.CriadoPor = antigo.CriadoPor;
             c.AtualizadoEm = DateTime.UtcNow;
@@ -101,6 +103,8 @@ public class EditarModel : PaginaBase
         if (string.IsNullOrWhiteSpace(c.Status)) c.Status = Catalogos.StatusPadrao;
         var novo = c.Id == 0;
         await _db.SalvarChamadoAsync(c);
+        if (novo) await Auditar(Auditoria.Acoes.ChamadoCriado, "Chamado", c.Protocolo, Auditoria.Juntar(c.Data, c.TipoFluxo, c.Operador, c.Coop, c.Anotacoes));
+        else await Auditar(Auditoria.Acoes.ChamadoEditado, "Chamado", c.Protocolo, Auditoria.Diferencas(anterior!, c));
         Avisar(novo ? $"Chamado {c.Protocolo} registrado." : $"Chamado {c.Protocolo} atualizado.");
 
         if (acao == "novo") return RedirectToPage(new { data = c.Data.ToString("yyyy-MM-dd"), operador = c.Operador });

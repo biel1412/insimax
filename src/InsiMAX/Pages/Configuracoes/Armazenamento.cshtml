@@ -1,0 +1,71 @@
+@page
+@model InsiMAX.Pages.Configuracoes.ArmazenamentoModel
+@{
+    ViewData["Title"] = "Configurações";
+    ViewData["Kicker"] = "Administração";
+    ViewData["Aba"] = "armazenamento";
+    var pct = Model.Pct;
+    var nivel = pct >= .9 ? "bad" : pct >= .7 ? "warn" : "ok";
+    var maxT = Model.Info.Tabelas.Count == 0 ? 1 : Math.Max(1, Model.Info.Tabelas.Max(t => t.Bytes));
+    string P(double v) => (v * 100).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+}
+<partial name="_AbasConfig" />
+
+@if (Model.Erro is not null)
+{
+    <div class="alert erro">@Ic.I("alert") Não foi possível ler o uso do banco: @Model.Erro</div>
+}
+else
+{
+<section class="grid g-2-1">
+    <article class="card pad-lg store-main">
+        <header class="store-h">
+            <div>
+                <span class="kpi-l">Espaço usado no banco</span>
+                <div class="store-v">@InsiMAX.Pages.Configuracoes.ArmazenamentoModel.Tam(Model.Info.BytesTotal) <small>de @InsiMAX.Pages.Configuracoes.ArmazenamentoModel.Tam(Model.Limite)</small></div>
+            </div>
+            <span class="store-badge @nivel">@Ic.I(nivel == "ok" ? "check" : "alert", 14) @Formatos.Pct(pct) usado</span>
+        </header>
+        <div class="store-meter @nivel" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@P(pct)"><i style="width:@P(pct)%"></i></div>
+        <div class="store-scale"><span>0</span><span class="m70">70%</span><span class="m90">90%</span><span>@InsiMAX.Pages.Configuracoes.ArmazenamentoModel.Tam(Model.Limite)</span></div>
+
+        <div class="store-kpis">
+            <div><span>Livre</span><b>@InsiMAX.Pages.Configuracoes.ArmazenamentoModel.Tam(Math.Max(0, Model.Limite - Model.Info.BytesTotal))</b></div>
+            <div><span>Crescimento estimado</span><b>@(Model.CrescimentoMes > 0 ? InsiMAX.Pages.Configuracoes.ArmazenamentoModel.Tam(Model.CrescimentoMes) + "/mês" : "—")</b></div>
+            <div><span>Espaço suficiente para</span><b>@(Model.MesesRestantes is null ? "—" : Model.MesesRestantes > 120 ? "10+ anos" : Model.MesesRestantes >= 24 ? $"{Model.MesesRestantes / 12:0} anos" : $"{Model.MesesRestantes:0} meses")</b></div>
+        </div>
+
+        <h3 class="store-sub">Uso por área</h3>
+        <table class="rank store-tbl">
+            <thead><tr><th>Área</th><th class="num">Registros</th><th class="num">Tamanho</th></tr></thead>
+            @foreach (var t in Model.Info.Tabelas.OrderByDescending(t => t.Bytes))
+            {
+                <tr>
+                    <td><b>@t.Rotulo</b><span class="bar"><i style="width:@(Math.Max(1, Math.Round(100.0 * t.Bytes / maxT)))%"></i></span></td>
+                    <td class="num">@Formatos.Numero(t.Registros)</td>
+                    <td class="num strong">@InsiMAX.Pages.Configuracoes.ArmazenamentoModel.Tam(t.Bytes)</td>
+                </tr>
+            }
+        </table>
+    </article>
+
+    <aside class="card pad side">
+        <h3>@Ic.I("layers") Banco de dados</h3>
+        <ul class="kv">
+            <li><span>Tipo</span><b>@Model.Info.Provedor</b></li>
+            <li><span>Limite configurado</span><b>@InsiMAX.Pages.Configuracoes.ArmazenamentoModel.Tam(Model.Limite)</b></li>
+            <li><span>Chamados por mês</span><b>@Model.ChamadosMes.ToString("0")</b></li>
+            <li><span>Desvios por mês</span><b>@Model.DesviosMes.ToString("0")</b></li>
+            <li><span>Eventos de auditoria por mês</span><b>@Formatos.Numero(Model.EventosMes)</b></li>
+        </ul>
+        <div class="tip">
+            <b>Como ler</b>
+            <p>O tamanho inclui tabelas, índices e a estrutura interna do PostgreSQL (alguns MB mesmo vazio). O crescimento usa a média dos últimos 3 meses. O painel do Neon é a referência oficial do plano.</p>
+        </div>
+        <div class="tip">
+            <b>Precisa liberar espaço?</b>
+            <p>Use <a href="/Configuracoes/Exclusao">Exclusão de dados</a> para apagar chamados e desvios antigos — com cópia em Excel antes.</p>
+        </div>
+    </aside>
+</section>
+}

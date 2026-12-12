@@ -16,8 +16,12 @@ public class IndexModel : PaginaBase
 
     public async Task OnGetAsync() => TotalCadastrados = (await _db.ListarTimeAsync()).Count;
 
-    public async Task<IActionResult> OnGetListaAtualAsync() =>
-        File(ColaboradoresImport.Modelo(await _db.ListarTimeAsync()), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"InsiMAX_Colaboradores_{DateTime.Today:yyyyMMdd}.xlsx");
+    public async Task<IActionResult> OnGetListaAtualAsync()
+    {
+        var membros = await _db.ListarTimeAsync();
+        await Auditar(Auditoria.Acoes.Exportacao, "Equipe", $"{membros.Count} colaboradores", "Lista atual de colaboradores");
+        return File(ColaboradoresImport.Modelo(membros), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"InsiMAX_Colaboradores_{DateTime.Today:yyyyMMdd}.xlsx");
+    }
 
     public IActionResult OnGetModelo() =>
         File(ColaboradoresImport.Modelo(), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "InsiMAX_Modelo_Colaboradores.xlsx");
@@ -47,6 +51,8 @@ public class IndexModel : PaginaBase
         if (linhas.Count == 0) { Avisar("Escolha a planilha ou cole a lista de colaboradores.", true); return RedirectToPage(); }
 
         Res = await _imp.SalvarAsync(linhas);
+        await Auditar(Auditoria.Acoes.Importacao, "Equipe", arquivo?.FileName ?? "lista colada",
+            $"{Res.Novos} novos, {Res.Atualizados} atualizados, {Res.Invalidos.Count} ignorados" + (Res.NovosNomes.Count > 0 ? ": " + string.Join(", ", Res.NovosNomes.Take(15)) : ""));
         TotalCadastrados = (await _db.ListarTimeAsync()).Count;
         Lista = null;
         return Page();

@@ -26,8 +26,12 @@ public class IndexModel : PaginaBase
             .Where(d => !d.Desconsiderado).GroupBy(d => d.Colaborador.ToLowerInvariant()).ToDictionary(g => g.Key, g => g.Count());
     }
 
-    public async Task<IActionResult> OnGetExportarAsync() =>
-        File(ExportService.Time(await _db.ListarTimeAsync()), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "InsiMAX_Equipes.xlsx");
+    public async Task<IActionResult> OnGetExportarAsync()
+    {
+        var membros = await _db.ListarTimeAsync();
+        await Auditar(Auditoria.Acoes.Exportacao, "Equipe", $"{membros.Count} colaboradores", "Equipes");
+        return File(ExportService.Time(membros), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "InsiMAX_Equipes.xlsx");
+    }
 
     public async Task<IActionResult> OnPostSalvarAsync()
     {
@@ -39,6 +43,7 @@ public class IndexModel : PaginaBase
         Novo.Coordenacao = (Novo.Coordenacao ?? "").Trim().ToLowerInvariant();
         Novo.Observacoes = (Novo.Observacoes ?? "").Trim();
         await _db.SalvarMembroAsync(Novo);
+        await Auditar(Auditoria.Acoes.EquipeAlterada, "Equipe", Novo.Colaborador, $"Inspetor {Novo.Inspetor} · Liderança {Novo.Lideranca} · Coordenação {Novo.Coordenacao}");
         Avisar($"{Novo.Colaborador} salvo na equipe.");
         return RedirectToPage(new { Busca, Inativos });
     }
@@ -53,6 +58,7 @@ public class IndexModel : PaginaBase
             if (!m.Ativo && !m.Observacoes.Contains("Deslig", StringComparison.OrdinalIgnoreCase)) m.Observacoes = "Desligado(a)";
             if (m.Ativo && m.Observacoes.StartsWith("Deslig", StringComparison.OrdinalIgnoreCase)) m.Observacoes = "";
             await _db.SalvarMembroAsync(m);
+            await Auditar(Auditoria.Acoes.EquipeAlterada, "Equipe", m.Colaborador, m.Ativo ? "Reativado" : "Marcado como desligado");
             Avisar(m.Ativo ? $"{m.Colaborador} reativado(a)." : $"{m.Colaborador} marcado(a) como desligado(a).");
         }
         return RedirectToPage(new { Busca, Inativos });

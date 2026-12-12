@@ -1,14 +1,16 @@
 @page
-@model InsiMAX.Pages.Manutencao.IndexModel
+@model InsiMAX.Pages.Configuracoes.ExclusaoModel
 @{
-    ViewData["Title"] = "Apagar dados antigos";
+    ViewData["Title"] = "Configurações";
     ViewData["Kicker"] = "Administração";
+    ViewData["Aba"] = "exclusao";
     var (de, ate) = Model.Intervalo();
     string Q(string? v) => Uri.EscapeDataString(v ?? "");
     var backupCh = $"/Chamados?handler=Exportar&De={(de ?? new DateTime(2000,1,1)):yyyy-MM-dd}&Ate={(ate ?? DateTime.Today.AddYears(5)):yyyy-MM-dd}";
     var backupDv = $"/Desvios?handler=Exportar&De={(de ?? new DateTime(2000,1,1)):yyyy-MM-dd}&Ate={(ate ?? DateTime.Today.AddYears(5)):yyyy-MM-dd}";
     var total = Model.QtdChamados + Model.QtdDesvios;
 }
+<partial name="_AbasConfig" />
 <div class="form-grid">
     <div class="card pad-lg form">
         <form method="get" class="form">

@@ -25,6 +25,8 @@ public class LoginModel : PageModel
         var u = await _db.ObterUsuarioPorLoginAsync(Usuario ?? "");
         if (u is null || !u.Ativo || !Senha.Verificar(SenhaDigitada ?? "", u.SenhaHash))
         {
+            await Auditoria.RegistrarAsync(HttpContext, Auditoria.Acoes.LoginFalhou, "Sistema", Usuario ?? "",
+                u is null ? "Usuário inexistente" : !u.Ativo ? "Usuário inativo" : "Senha incorreta", usuario: (Usuario ?? "").Trim().ToLowerInvariant());
             await Task.Delay(400);
             Erro = "Usuário ou senha inválidos.";
             return Page();
@@ -41,6 +43,7 @@ public class LoginModel : PageModel
             new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)),
             new AuthenticationProperties { IsPersistent = true });
 
+        await Auditoria.RegistrarAsync(HttpContext, Auditoria.Acoes.Login, "Sistema", u.Login, $"Perfil {u.Perfil}", usuario: u.Login);
         return LocalRedirect(Url.IsLocalUrl(ReturnUrl) ? ReturnUrl! : "/");
     }
 }

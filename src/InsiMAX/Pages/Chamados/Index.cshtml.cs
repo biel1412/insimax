@@ -52,17 +52,19 @@ public class IndexModel : PaginaBase
     {
         var lista = await Filtrar(f);
         var bytes = ExportService.Chamados(lista, f.Descricao(), UsuarioAtual);
+        await Auditar(Auditoria.Acoes.Exportacao, "Chamado", $"{lista.Count} chamados", f.Descricao());
         var nome = $"InsiMAX_Chamados_{f.De:yyyyMMdd}-{f.Ate:yyyyMMdd}.xlsx";
         return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", nome);
     }
 
     public async Task<IActionResult> OnPostExcluirAsync(int id)
     {
-        if (!PodeEditar) return Forbid();
+        if (!EhAdmin) return Forbid();
         var c = await _db.ObterChamadoAsync(id);
         if (c is not null)
         {
             await _db.ExcluirChamadoAsync(id);
+            await Auditar(Auditoria.Acoes.ChamadoExcluido, "Chamado", c.Protocolo, Auditoria.Juntar(c.Data, c.TipoFluxo, c.Operador, c.CpfCnpj, c.Coop, c.Anotacoes));
             Avisar($"Chamado {c.Protocolo} excluído.");
         }
         return RedirectToPage(new { });
