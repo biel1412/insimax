@@ -1,4 +1,4 @@
-# InsiMAX — Plataforma de chamados externos operacionais
+# InsiMAX — Plataforma operacional de chamados e externos
 
 Aplicação web em **C# / ASP.NET Core 8 (Razor Pages)** para registrar chamados, acompanhar desvios de inspeção, exportar tudo para Excel de forma organizada e visualizar a operação num dashboard.
 
